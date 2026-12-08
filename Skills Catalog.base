@@ -1,0 +1,32 @@
+filters:
+  and:
+    - file.inFolder("skills")
+    - file.name == "SKILL"
+    - file.ext == "md"
+properties:
+  name:
+    displayName: Skill Name
+  description:
+    displayName: Trigger & Description
+  file.folder:
+    displayName: Directory
+  file.mtime:
+    displayName: Last Modified
+views:
+  - type: table
+    name: All Skills
+    order:
+      - name
+      - description
+      - file.folder
+      - file.mtime
+    columnSize:
+      name: 230
+      description: 520
+      file.folder: 220
+  - type: cards
+    name: Skill Cards
+    order:
+      - name
+      - description
+      - file.mtime

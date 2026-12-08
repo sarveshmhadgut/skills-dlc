@@ -1,0 +1,46 @@
+name: Validate Skills Vault
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Audit Skills, Catalog & Markdown
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Run skill-audit static analyzer
+        run: python3 skills/skill-audit/scripts/audit_skills.py skills
+
+      - name: Verify Catalog, Canvas, and Index alignment
+        run: python3 .github/scripts/check_catalog.py
+
+      - name: Lint skill scripts (Ruff)
+        run: uvx ruff check skills/
+
+      - name: Run skill script unit tests (Pytest)
+        run: uvx pytest skills/
+
+      - name: Lint Markdown files
+        uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          globs: |
+            README.md
+            skills/**/*.md
+          config: skills/.markdownlint.json

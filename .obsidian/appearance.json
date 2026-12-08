@@ -1,0 +1,9 @@
+{
+  "showRibbon": false,
+  "accentColor": "#a694f5",
+  "monospaceFontFamily": "JetBrainsMono Nerd Font Mono,GeistMono Nerd Font Propo,SpaceMono Nerd Font Mono",
+  "interfaceFontFamily": "Product Sans,Satoshi",
+  "textFontFamily": "Product Sans,Satoshi",
+  "cssTheme": "Serendipity",
+  "nativeMenus": true
+}

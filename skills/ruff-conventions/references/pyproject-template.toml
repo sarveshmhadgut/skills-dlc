@@ -1,0 +1,75 @@
+# ==============================================================================
+# Production Ruff Configuration Blueprint (pyproject.toml)
+# Target: Python >=3.14
+# ==============================================================================
+
+[tool.ruff]
+# Set the target Python version for language feature modernization (UP rules)
+target-version = "py314"
+
+# Set line length limit (standard balance between readability and wide displays)
+line-length = 120
+
+# Files and directories to exclude from linting and formatting
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "build",
+    "dist",
+    "scratch",
+    "artifacts",
+]
+
+[tool.ruff.lint]
+# Enable standard, non-negotiable rule suites
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # Pyflakes (catches undefined variables, dead code, F401/F841)
+    "I",    # isort (deterministic import sorting)
+    "UP",   # pyupgrade (modern Python 3.14+ syntax)
+    "N",    # pep8-naming (PEP 8 variable, function, constant, and class naming)
+    "B",    # flake8-bugbear (common bug patterns & mutable defaults)
+    "SIM",  # flake8-simplify (simplifies nested logic & idioms)
+]
+
+# Explicitly permitted ignores with clear engineering rationale
+ignore = [
+    # E402: Module level import not at top of file
+    # Rationale: Required for standalone executable scripts that dynamically prepend
+    # ROOT to sys.path before importing from package roots (src.*).
+    "E402",
+]
+
+# Enable safe auto-fixing for supported rules
+fixable = ["ALL"]
+unfixable = []
+
+[tool.ruff.lint.isort]
+# Combines multiple imports from the same module onto a single line
+combine-as-imports = true
+
+# Designates package roots to ensure they are grouped into first-party sections
+known-first-party = ["src"]
+
+# Number of blank lines following imports
+lines-after-imports = 2
+
+[tool.ruff.lint.per-file-ignores]
+# Specific overrides for tests and package roots
+"tests/*" = [
+    "B011",  # assert False is common in testing
+    "F841",  # unused variables occasionally tolerated in fixture mocks
+]
+"__init__.py" = [
+    "F401",  # Re-exports in __init__.py files (when documented in __all__)
+]
+
+[tool.ruff.format]
+# Enable standard formatting settings compatible with Black standards
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"

@@ -1,0 +1,72 @@
+---
+name: git-commit-standards
+description: >-
+  Git and GitHub commit message standard (Conventional Commits 1.0.0, 50/72 rule,
+  imperative mood, trailers). Use when drafting, formatting, or validating commits
+  and PR titles.
+---
+
+# Git & GitHub Commit Message Standards
+
+Write clear, focused commit messages that read like a clean changelog for teammates and tools alike.
+
+## Commit Format (Conventional Commits)
+
+```text
+<type>(<optional scope>)<!>: <short summary>
+
+[optional body: explain WHAT changed and WHY, wrapped at 72 chars]
+
+[optional footer(s): BREAKING CHANGE, Closes #123, Co-authored-by]
+```
+
+### Common Types
+
+| Type | When to Use | Release Impact |
+| :--- | :--- | :--- |
+| `feat` | New feature or capability | Minor |
+| `fix` | Bug fix | Patch |
+| `perf` | Speed or memory improvement | Patch |
+| `refactor` | Code cleanup without changing behavior | None |
+| `docs` | Documentation updates only | None |
+| `test` | Adding or updating tests | None |
+| `build` | Packaging, build setup, or dependency updates | None |
+| `ci` | CI/CD workflow changes | None |
+| `style` | Formatting or whitespace fixes | None |
+| `chore` | Routine maintenance (`.gitignore`, tooling) | None |
+| `revert` | Undoes a previous commit (`Refs: <sha>`) | Varies |
+
+### Breaking Changes
+
+If a change breaks existing APIs or behavior, add `!` after the type/scope and include a `BREAKING CHANGE:` note at the bottom explaining how to migrate.
+
+## Writing Rules (50/72 Rule)
+
+1. **Keep the subject short**: Aim for **50 characters or fewer** (72 max).
+2. **Use action verbs**: Start with `"add"`, `"fix"`, or `"remove"` (not `"added"` or `"fixes"`). Think: *"If applied, this commit will `<subject>`."*
+3. **Lowercase, no period**: Start the summary in lowercase after `<type>:` and skip the trailing period.
+4. **Leave a blank line** between the subject and the body.
+5. **Wrap body lines at 72 characters**: Explain **what** changed and **why**—the diff already shows how.
+6. **Keep commits focused**: One topic per commit; don't mix unrelated cleanups with bug fixes.
+
+## Issue Links & Credits
+
+Add trailers at the bottom after a blank line:
+
+- **Close issues**: `Closes #42`, `Fixes #108`
+- **Credit co-authors**: `Co-authored-by: Name <email@example.com>`
+- **Sign-off**: `Signed-off-by: Name <email@example.com>`
+
+## Pre-Commit Workflow
+
+1. Check what's changed first (`git status` and `git diff --staged`).
+2. Make sure no secrets (`.env`, API keys, tokens) or stray files are staged.
+3. If changes cover multiple topics, invoke `ask_question` (`is_multi_select: true`) to ask whether the user wants **Separate commits (one per topic)**, **One combined commit**, or **Both**.
+4. Show each drafted commit as a ready-to-run `git commit` command (e.g., `git commit -m "<subject>" -m "<body>"`, prefixed with `git add <paths> &&` if files are unstaged). See [examples.md](./references/examples.md) for multi-line or breaking-change examples.
+5. Confirm with the user before running `git commit` or `git push`.
+
+## Quick Checklist
+
+- Subject is ≤ 50 chars (72 max), uses a valid `<type>`, action verb, and no trailing `.`.
+- Body is wrapped at ≤ 72 chars with a blank line after the subject.
+- Only intended, secret-free files are staged (`git diff --staged --stat`).
