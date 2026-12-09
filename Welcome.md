@@ -21,7 +21,7 @@ tags:
 
 ---
 
-## Skills Map of Content (42 Active Skills)
+## Skills Map of Content (43 Active Skills)
 
 ### Python & Backend Engineering
 
@@ -61,6 +61,7 @@ tags:
 - [[Catalog/audit-codebase|audit-codebase]] — Read-only codebase meta-audit that fingerprints the repo and runs relevant domain audits
 - [[Catalog/skill-repair|skill-repair]] — Fixes broken agent skills and updates `manifest.json` after repair
 - [[Catalog/architect|architect]] — Sketch types, signatures, and module boundaries before coding
+- [[Catalog/ask-before-acting|ask-before-acting]] — Guidelines for `ask_question` tool-first ordering, checkboxes, and manual commands
 - [[Catalog/figure-it-out|figure-it-out]] — Auditable, hypothesis-driven playbook for complex unmapped work
 - [[Catalog/sharpen|sharpen]] — Deepens vague tasks with expert methods and external verification criteria
 - [[Catalog/improve-codebase-architecture|improve-codebase-architecture]] — Scans codebases for deepening opportunities (shallow → deep modules)

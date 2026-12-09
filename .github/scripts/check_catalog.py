@@ -23,7 +23,9 @@ def main() -> int:
     if disk_skills != cat_skills:
         missing_in_cat = sorted(set(disk_skills) - set(cat_skills))
         extra_in_cat = sorted(set(cat_skills) - set(disk_skills))
-        print(f"ERROR: Catalog mismatch. Missing: {missing_in_cat}, Extra: {extra_in_cat}")
+        print(
+            f"ERROR: Catalog mismatch. Missing: {missing_in_cat}, Extra: {extra_in_cat}"
+        )
         return 1
 
     for name in cat_skills:
@@ -36,7 +38,9 @@ def main() -> int:
             print(f"ERROR: Catalog/{name}.md is missing required metadata or embed.")
             return 1
 
-    canvas = json.loads((ROOT / "Skills Architecture.canvas").read_text(encoding="utf-8"))
+    canvas = json.loads(
+        (ROOT / "Skills Architecture.canvas").read_text(encoding="utf-8")
+    )
     canvas_skills = sorted(
         {
             m.group(1)
@@ -47,7 +51,9 @@ def main() -> int:
     if disk_skills != canvas_skills:
         missing_canvas = sorted(set(disk_skills) - set(canvas_skills))
         extra_canvas = sorted(set(canvas_skills) - set(disk_skills))
-        print(f"ERROR: Canvas mismatch. Missing: {missing_canvas}, Extra: {extra_canvas}")
+        print(
+            f"ERROR: Canvas mismatch. Missing: {missing_canvas}, Extra: {extra_canvas}"
+        )
         return 1
 
     welcome = (ROOT / "Welcome.md").read_text(encoding="utf-8")

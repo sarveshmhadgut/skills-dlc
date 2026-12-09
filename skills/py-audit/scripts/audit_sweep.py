@@ -37,6 +37,57 @@ def _call_name(node: ast.Call) -> str:
     return ""
 
 
+def _extract_all_strings(node: ast.AST) -> list[str] | None:
+    """Extracts string elements from an __all__ assignment value if it is a literal list/tuple."""
+    if not isinstance(node, (ast.List, ast.Tuple)):
+        return None
+    items: list[str] = []
+    for elt in node.elts:
+        if not (isinstance(elt, ast.Constant) and isinstance(elt.value, str)):
+            return None
+        items.append(elt.value)
+    return items
+
+
+def _check_init_hygiene(path: Path, tree: ast.Module) -> list[str]:
+    """Checks __init__.py for module docstring, sorted __all__, and no eager imports under app/."""
+    findings: list[str] = []
+    if not ast.get_docstring(tree):
+        findings.append(
+            f"{path}:1: [INIT-HYGIENE] Missing module docstring in __init__.py."
+        )
+
+    is_app_init: bool = "app" in path.parts
+    for stmt in tree.body:
+        if (
+            is_app_init
+            and isinstance(stmt, ast.Import)
+            or is_app_init
+            and isinstance(stmt, ast.ImportFrom)
+            and stmt.module != "__future__"
+        ):
+            findings.append(
+                f"{path}:{stmt.lineno}: [INIT-HYGIENE] Eager import in app __init__.py; keep limited to docstring and __all__."
+            )
+        value: ast.AST | None = None
+        if (
+            isinstance(stmt, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "__all__" for t in stmt.targets)
+            or isinstance(stmt, ast.AnnAssign)
+            and isinstance(stmt.target, ast.Name)
+            and stmt.target.id == "__all__"
+        ):
+            value = stmt.value
+        if value is not None:
+            names = _extract_all_strings(value)
+            if names is not None and names != sorted(names):
+                findings.append(
+                    f"{path}:{stmt.lineno}: [INIT-HYGIENE] __all__ in __init__.py is not sorted alphabetically."
+                )
+
+    return findings
+
+
 def scan_file(path: Path) -> list[str]:
     """Scans a single Python file and returns formatted finding lines."""
     findings: list[str] = []
@@ -59,12 +110,16 @@ def scan_file(path: Path) -> list[str]:
             isinstance(t, ast.Name) and t.id == "__all__" for t in last_stmt.targets
         ):
             last_stmt_is_all = True
-        elif isinstance(last_stmt, ast.AnnAssign) and isinstance(last_stmt.target, ast.Name):
+        elif isinstance(last_stmt, ast.AnnAssign) and isinstance(
+            last_stmt.target, ast.Name
+        ):
             last_stmt_is_all = last_stmt.target.id == "__all__"
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level > 0:
-            findings.append(f"{path}:{node.lineno}: [IMPORT] Relative import detected (use package-root imports).")
+            findings.append(
+                f"{path}:{node.lineno}: [IMPORT] Relative import detected (use package-root imports)."
+            )
 
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -73,7 +128,9 @@ def scan_file(path: Path) -> list[str]:
                     and path.name != "logger.py"
                     and "logger" not in path.parts
                 ):
-                    findings.append(f"{path}:{node.lineno}: [LOGGING] Direct 'import logging'; use project logger.")
+                    findings.append(
+                        f"{path}:{node.lineno}: [LOGGING] Direct 'import logging'; use project logger."
+                    )
 
         if isinstance(node, ast.ImportFrom) and node.module == "typing":
             for alias in node.names:
@@ -92,39 +149,69 @@ def scan_file(path: Path) -> list[str]:
                 f"{path}:{node.lineno}: [DEFENSIVE] Raw subscript '{node.value.id}[...]'; prefer .get()."
             )
 
-        if isinstance(node, ast.Name) and node.id == "__all__" and isinstance(node.ctx, ast.Store):
+        if (
+            isinstance(node, ast.Name)
+            and node.id == "__all__"
+            and isinstance(node.ctx, ast.Store)
+        ):
             has_all = True
 
         if isinstance(node, ast.Call):
             name = _call_name(node)
             if name in _DANGEROUS_CALLS or name == "pickle.loads":
-                findings.append(f"{path}:{node.lineno}: [SECURITY] Dangerous call '{name}()'.")
+                findings.append(
+                    f"{path}:{node.lineno}: [SECURITY] Dangerous call '{name}()'."
+                )
             elif name == "yaml.load":
                 has_safe = any(
-                    kw.arg == "Loader" and isinstance(kw.value, ast.Attribute) and kw.value.attr == "SafeLoader"
+                    kw.arg == "Loader"
+                    and isinstance(kw.value, ast.Attribute)
+                    and kw.value.attr == "SafeLoader"
                     for kw in node.keywords
                 )
                 if not has_safe:
-                    findings.append(f"{path}:{node.lineno}: [SECURITY] Unsafe yaml.load(); use yaml.safe_load().")
+                    findings.append(
+                        f"{path}:{node.lineno}: [SECURITY] Unsafe yaml.load(); use yaml.safe_load()."
+                    )
             elif name.startswith("subprocess.") and any(
-                kw.arg == "shell" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                kw.arg == "shell"
+                and isinstance(kw.value, ast.Constant)
+                and kw.value.value is True
                 for kw in node.keywords
             ):
-                findings.append(f"{path}:{node.lineno}: [SECURITY] subprocess call with shell=True.")
+                findings.append(
+                    f"{path}:{node.lineno}: [SECURITY] subprocess call with shell=True."
+                )
 
     if not has_all:
         findings.append(f"{path}:1: [EXPORTS] Missing __all__ declaration.")
     elif not last_stmt_is_all:
-        findings.append(f"{path}:1: [EXPORTS] __all__ is not the final top-level statement.")
+        findings.append(
+            f"{path}:1: [EXPORTS] __all__ is not the final top-level statement."
+        )
+
+    if path.name == "__init__.py":
+        findings.extend(_check_init_hygiene(path, tree))
 
     return findings
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for read-only codebase audit sweep."""
-    parser = argparse.ArgumentParser(description="Read-only Python convention & security sweep.")
-    parser.add_argument("targets", nargs="*", default=["app", "src"], help="Directories or files to scan.")
-    parser.add_argument("--strict", action="store_true", help="Exit with code 1 if any findings are reported.")
+    parser = argparse.ArgumentParser(
+        description="Read-only Python convention & security sweep."
+    )
+    parser.add_argument(
+        "targets",
+        nargs="*",
+        default=["app", "src"],
+        help="Directories or files to scan.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any findings are reported.",
+    )
     args = parser.parse_args(argv)
 
     all_findings: list[str] = []

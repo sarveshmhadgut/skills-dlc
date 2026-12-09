@@ -55,6 +55,7 @@ Stream LLM response tokens cleanly into the active chat message container:
 
 ```python
 with st.chat_message("assistant"):
+
     def token_generator():
         # Iterate over LangChain stream chunks
         for chunk in chain.stream({"messages": st.session_state.messages}):

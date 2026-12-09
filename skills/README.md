@@ -51,6 +51,7 @@ Welcome to the centralized skills repository. This directory serves as the **sin
 | **`agy-customizations`** | [`agy-customizations/`](./agy-customizations/) | Customization architecture, discovery rules, 24 KB rule caps, and progressive disclosure principles. |
 | **`api-contract-audit`** | [`api-contract-audit/`](./api-contract-audit/) | Read-only FastAPI/REST contract audit (OpenAPI completeness, Pydantic bounds, error envelopes, versioning, idempotency). |
 | **`architect`** | [`architect/`](./architect/) | Sketch types, signatures, and module boundaries before coding to keep state single-owned. |
+| **`ask-before-acting`** | [`ask-before-acting/`](./ask-before-acting/) | Guidelines for `ask_question` tool-first ordering, multi-select checkboxes, and manual-command options. |
 | **`audit-codebase`** | [`audit-codebase/`](./audit-codebase/) | Read-only codebase meta-audit that fingerprints the repo, runs relevant domain audits, and consolidates findings. |
 | **`blast-radius`** | [`blast-radius/`](./blast-radius/) | Impact-radius analysis beyond grep, proving safety facts by running real code before shipping. |
 | **`catppuccin-noir-colors`** | [`catppuccin-noir-colors/`](./catppuccin-noir-colors/) | Catppuccin Noir color system, semantic palette, alpha variants, and CSS/JSON token library. |

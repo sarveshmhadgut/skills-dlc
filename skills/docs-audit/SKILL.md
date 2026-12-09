@@ -32,12 +32,13 @@ Checks for:
 - **`AGENTS.md` / `GEMINI.md`**: byte size vs `24,000`-byte cap (`>= 20,000` warning, `>= 24,000` truncation), accidental YAML frontmatter on standalone rule files, missing `.env` / Git safety guardrails.
 - **`README.md`**: broken local relative file links, unclosed/unsupported Mermaid diagram blocks, machine-local paths (`/Users/`, `C:\Users\`), and `.env.example` env-var parity.
 
-### Phase 2: Ground-Truth & Markdownlint Review
+### Phase 2: Ground-Truth, Markdownlint & `readme-standards` Review
 
 Consult [references/checklist.md](./references/checklist.md) and verify:
 
 - Repo tree, CLI commands (`uv sync`, `./run_tests.sh`, `python main.py`), and Python version match `pyproject.toml`, `.python-version`, and `.github/workflows/ci.yml`.
-- If `markdownlint-cli2` is available, run `npx --yes markdownlint-cli2 README.md AGENTS.md`.
+- **Markdownlint**: Run `markdownlint-cli2 README.md AGENTS.md` (or `npx --yes markdownlint-cli2 README.md AGENTS.md`) and report all lint warnings.
+- **`readme-standards` Parity**: Verify `README.md` follows the `readme-standards` skill (contrasting hook, `What Makes It Interesting`, `The Problem` comparison table, `Component | Technology | Role` Tech Stack, Dual Mermaid dark palette, annotated `Directory Structure`, `Getting Started`, `Troubleshooting and FAQ`, Shields.io badges, and `and` instead of `&` in headings).
 
 ### Phase 3: Severity-Ranked Report
 

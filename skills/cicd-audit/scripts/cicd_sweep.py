@@ -25,10 +25,14 @@ def scan_workflow(path: Path) -> list[str]:
     lines: list[str] = text.splitlines()
 
     if not re.search(r"^permissions\s*:", text, re.MULTILINE):
-        findings.append(f"{path}:1: [CI-PERMS] Missing top-level 'permissions:' block (least privilege).")
+        findings.append(
+            f"{path}:1: [CI-PERMS] Missing top-level 'permissions:' block (least privilege)."
+        )
 
     if re.search(r"\bpull_request_target\b", text):
-        findings.append(f"{path}:1: [CI-TRIGGER] 'pull_request_target' used; verify no PR-head checkout/exec.")
+        findings.append(
+            f"{path}:1: [CI-TRIGGER] 'pull_request_target' used; verify no PR-head checkout/exec."
+        )
 
     in_run_block: bool = False
     run_indent: int = 0
@@ -40,11 +44,15 @@ def scan_workflow(path: Path) -> list[str]:
             if stripped and indent <= run_indent:
                 in_run_block = False
             elif _UNTRUSTED_EXPR.search(line):
-                findings.append(f"{path}:{idx}: [CI-INJECTION] Untrusted github.event expression inside 'run:' block.")
+                findings.append(
+                    f"{path}:{idx}: [CI-INJECTION] Untrusted github.event expression inside 'run:' block."
+                )
 
         if re.match(r"^\s*-?\s*run:\s*", line):
             if _UNTRUSTED_EXPR.search(line):
-                findings.append(f"{path}:{idx}: [CI-INJECTION] Untrusted github.event expression inside 'run:' block.")
+                findings.append(
+                    f"{path}:{idx}: [CI-INJECTION] Untrusted github.event expression inside 'run:' block."
+                )
             if line.rstrip().endswith(("|", ">", "|-", ">-")):
                 in_run_block = True
                 run_indent = indent
@@ -53,7 +61,9 @@ def scan_workflow(path: Path) -> list[str]:
         if uses_match:
             ref = uses_match.group(1)
             if not ref.startswith("./") and not _SHA_PIN.search(ref):
-                findings.append(f"{path}:{idx}: [CI-PIN] Action '{ref}' is not pinned to a 40-char commit SHA.")
+                findings.append(
+                    f"{path}:{idx}: [CI-PIN] Action '{ref}' is not pinned to a 40-char commit SHA."
+                )
 
     return findings
 
@@ -71,7 +81,9 @@ def scan_dockerfile(path: Path) -> list[str]:
     if not re.search(r"^\s*HEALTHCHECK\b", text, re.MULTILINE):
         findings.append(f"{path}:1: [DOCKER] Missing HEALTHCHECK instruction.")
     if not re.search(r"\b(?:dumb-init|tini)\b", text):
-        findings.append(f"{path}:1: [DOCKER] Missing PID 1 init wrapper (dumb-init or tini).")
+        findings.append(
+            f"{path}:1: [DOCKER] Missing PID 1 init wrapper (dumb-init or tini)."
+        )
     if re.search(r"^\s*FROM\s+\S+:latest\b", text, re.MULTILINE):
         findings.append(f"{path}:1: [DOCKER] Avoid ':latest' base image tag.")
     return findings
@@ -93,9 +105,17 @@ def scan_dockerignore(path: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for read-only CI/CD and container audit sweep."""
-    parser = argparse.ArgumentParser(description="Read-only CI/CD, Dockerfile, and .dockerignore sweep.")
-    parser.add_argument("root", nargs="?", default=".", help="Repository root directory.")
-    parser.add_argument("--strict", action="store_true", help="Exit with code 1 if any findings are reported.")
+    parser = argparse.ArgumentParser(
+        description="Read-only CI/CD, Dockerfile, and .dockerignore sweep."
+    )
+    parser.add_argument(
+        "root", nargs="?", default=".", help="Repository root directory."
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any findings are reported.",
+    )
     args = parser.parse_args(argv)
 
     root = Path(args.root)

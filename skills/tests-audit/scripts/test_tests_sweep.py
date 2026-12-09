@@ -64,7 +64,9 @@ def test_find_untested_modules_and_main(tmp_path: Path) -> None:
 
     tests = tmp_path / "tests"
     tests.mkdir()
-    (tests / "test_alpha.py").write_text("def test_a() -> None:\n    assert True is not False\n", encoding="utf-8")
+    (tests / "test_alpha.py").write_text(
+        "def test_a() -> None:\n    assert True is not False\n", encoding="utf-8"
+    )
 
     gaps = find_untested_modules([src], [tests / "test_alpha.py"])
     assert len(gaps) == 1

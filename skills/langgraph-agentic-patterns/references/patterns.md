@@ -7,7 +7,9 @@ Reference implementations for [SKILL.md](../SKILL.md).
 ## 1. Pure Node & Workflow Factory (`get_workflow`)
 
 ```python
-def generation_node(state: State, config: RunnableConfig | None = None) -> dict[str, Any]:
+def generation_node(
+    state: State, config: RunnableConfig | None = None
+) -> dict[str, Any]:
     try:
         query: str = state.get("query", "")
         context: str = state.get("refined_context", "")
@@ -151,7 +153,9 @@ if decision.update_memory:
 ```python
 def route_summary(state: MessagesState) -> str:
     messages = state.get("messages", [])
-    total_tokens = sum(len(m.content) // 4 for m in messages if isinstance(m.content, str))
+    total_tokens = sum(
+        len(m.content) // 4 for m in messages if isinstance(m.content, str)
+    )
     if total_tokens > MAX_TOKENS:
         return "summarize"
     return END

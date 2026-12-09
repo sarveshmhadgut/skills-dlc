@@ -1,6 +1,6 @@
 # skills-dlc
 
-My personal collection of 42 agent skills (plus a few kanged & adapted from industry developers), kept in an Obsidian vault and symlinked for global discovery across any AI coding agent (Antigravity, Gemini CLI, Claude Code, Cursor, etc.).
+My personal collection of 43 agent skills (plus a few kanged & adapted from industry developers), kept in an Obsidian vault and symlinked for global discovery across any AI coding agent (Antigravity, Gemini CLI, Claude Code, Cursor, etc.).
 
 ## Quick Start
 
@@ -34,14 +34,14 @@ npx skills@latest add sarveshmhadgut/skills-dlc
 
 ## How It Works
 
-- **Single Source of Truth**: All 42 `SKILL.md` packages live in `skills/` and symlink into your agent's global discovery root via `sync_skills.sh`.
+- **Single Source of Truth**: All 43 `SKILL.md` packages live in `skills/` and symlink into your agent's global discovery root via `sync_skills.sh`.
 - **On-Demand Loading**: Agents index compact YAML frontmatter at startup and read full `SKILL.md` instructions only when a skill is activated.
 - **Automated Catalog Alignment**: `.github/scripts/check_catalog.py` enforces 1:1 parity across `skills/`, `Catalog/`, `Skills Architecture.canvas`, `Welcome.md`, and `skills/README.md`.
 - **Four-Pillar Skill Auditing**: `skills/skill-audit/scripts/audit_skills.py` validates metadata, progressive disclosure budgets, security posture, and symlink alignment.
 
 ## Available Skills
 
-All 42 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md), spanning:
+All 43 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md), spanning:
 
 - **Code Quality and Architecture**: `architect`, `coding-standards`, `domain-modeling`, `improve-codebase-architecture`, `ruff-conventions`, `tdd`
 - **Audits and Reviews**: `api-contract-audit`, `audit-codebase`, `blast-radius`, `cicd-audit`, `code-review`, `docs-audit`, `perf-load-audit`, `py-audit`, `security-privacy-audit`, `sre-observability-audit`, `tests-audit`, `ui-audit`
@@ -53,7 +53,7 @@ All 42 skills are indexed in [`skills/README.md`](./skills/README.md#active-skil
 
 ```text
 skills-dlc/
-├── skills/                         # Canonical SKILL.md packages (42 skills)
+├── skills/                         # Canonical SKILL.md packages (43 skills)
 │   ├── sync_skills.sh              # Symlink synchronizer to global skills root
 │   └── README.md                   # Full skills catalog and authoring spec
 ├── Catalog/                        # Obsidian catalog notes with SKILL.md embeds

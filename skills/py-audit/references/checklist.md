@@ -19,6 +19,7 @@
 
 - **Tooling**: `uv`, `uvx ruff` (`E, W, F, I, UP`), `mypy`, `pytest`.
 - **Imports**: Package-root `from src.*` only; zero relative imports; dynamic `ROOT` `sys.path` resolution where standalone execution is supported.
+- **Package `__init__.py` Hygiene**: Require a module docstring, clean public API exports (no internal clutter), and sorted `__all__: list[str]` in `src/__init__.py` and `src/*/__init__.py`. Keep `app/__init__.py` and any subpackage with import-time side effects limited to a module docstring and `__all__` without eager side-effecting imports.
 - **Typing & State**: Explicit annotations on functions, attributes, constants, and LangChain runnables; `TypedDict` for LangGraph states; native `list[T]`, `dict[K, V]`, `A | B`.
 - **Defensive `.get()`**: Never use raw `state["k"]`, `config["k"]`, or `params["k"]` reads.
 - **Lifecycle**: Prefer lazy `@lru_cache` factories for DB pools, checkpointers, and LLM clients instead of import-time instantiation.

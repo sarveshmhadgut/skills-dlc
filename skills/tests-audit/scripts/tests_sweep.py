@@ -34,20 +34,38 @@ def scan_test_file(path: Path) -> list[str]:
     findings: list[str] = []
 
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+        if isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef)
+        ) and node.name.startswith("test_"):
             if not _has_assertion(node):
-                findings.append(f"{path}:{node.lineno}: [TEST-ASSERT] '{node.name}' has no assertions.")
+                findings.append(
+                    f"{path}:{node.lineno}: [TEST-ASSERT] '{node.name}' has no assertions."
+                )
 
             for dec in node.decorator_list:
                 dec_src = ast.unparse(dec)
                 if "skip" in dec_src or "xfail" in dec_src:
-                    findings.append(f"{path}:{node.lineno}: [TEST-SKIP] '{node.name}' uses '{dec_src}'.")
+                    findings.append(
+                        f"{path}:{node.lineno}: [TEST-SKIP] '{node.name}' uses '{dec_src}'."
+                    )
 
-        if isinstance(node, ast.Assert) and isinstance(node.test, ast.Constant) and node.test.value is True:
-            findings.append(f"{path}:{node.lineno}: [TEST-TAUTOLOGY] 'assert True' proves nothing.")
+        if (
+            isinstance(node, ast.Assert)
+            and isinstance(node.test, ast.Constant)
+            and node.test.value is True
+        ):
+            findings.append(
+                f"{path}:{node.lineno}: [TEST-TAUTOLOGY] 'assert True' proves nothing."
+            )
 
-        if isinstance(node, ast.ExceptHandler) and len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
-            findings.append(f"{path}:{node.lineno}: [TEST-SWALLOW] 'except ...: pass' hides failures.")
+        if (
+            isinstance(node, ast.ExceptHandler)
+            and len(node.body) == 1
+            and isinstance(node.body[0], ast.Pass)
+        ):
+            findings.append(
+                f"{path}:{node.lineno}: [TEST-SWALLOW] 'except ...: pass' hides failures."
+            )
 
         if (
             isinstance(node, ast.Call)
@@ -56,7 +74,9 @@ def scan_test_file(path: Path) -> list[str]:
             and node.func.value.id == "time"
             and node.func.attr == "sleep"
         ):
-            findings.append(f"{path}:{node.lineno}: [TEST-FLAKY] 'time.sleep()' in unit test.")
+            findings.append(
+                f"{path}:{node.lineno}: [TEST-FLAKY] 'time.sleep()' in unit test."
+            )
 
     return findings
 
@@ -79,14 +99,29 @@ def find_untested_modules(source_dirs: list[Path], test_files: list[Path]) -> li
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for read-only pytest suite audit sweep."""
-    parser = argparse.ArgumentParser(description="Read-only pytest quality & coverage-gap sweep.")
-    parser.add_argument("tests_dir", nargs="?", default="tests", help="Tests directory to scan.")
-    parser.add_argument("--source", nargs="*", default=[], help="Source directories to check for test_<module>.py.")
-    parser.add_argument("--strict", action="store_true", help="Exit with code 1 if any findings are reported.")
+    parser = argparse.ArgumentParser(
+        description="Read-only pytest quality & coverage-gap sweep."
+    )
+    parser.add_argument(
+        "tests_dir", nargs="?", default="tests", help="Tests directory to scan."
+    )
+    parser.add_argument(
+        "--source",
+        nargs="*",
+        default=[],
+        help="Source directories to check for test_<module>.py.",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit with code 1 if any findings are reported.",
+    )
     args = parser.parse_args(argv)
 
     tests_root = Path(args.tests_dir)
-    test_files: list[Path] = sorted(tests_root.rglob("test_*.py")) if tests_root.exists() else []
+    test_files: list[Path] = (
+        sorted(tests_root.rglob("test_*.py")) if tests_root.exists() else []
+    )
     findings: list[str] = []
     for tf in test_files:
         if "__pycache__" in tf.parts:
@@ -94,7 +129,9 @@ def main(argv: list[str] | None = None) -> int:
         findings.extend(scan_test_file(tf))
 
     if args.source:
-        findings.extend(find_untested_modules([Path(s) for s in args.source], test_files))
+        findings.extend(
+            find_untested_modules([Path(s) for s in args.source], test_files)
+        )
 
     for line in findings:
         print(line)

@@ -42,9 +42,13 @@ Reusable pattern for securing FastAPI APIs and multi-tenant conversation/documen
 Add `user_id TEXT NOT NULL DEFAULT 'default_user'` to the thread mapping table, and migrate existing databases idempotently on first connection:
 
 ```python
-columns: set[str] = {str(row[1]) for row in cursor.execute("PRAGMA table_info(mappings)").fetchall()}
+columns: set[str] = {
+    str(row[1]) for row in cursor.execute("PRAGMA table_info(mappings)").fetchall()
+}
 if "user_id" not in columns:
-    cursor.execute("ALTER TABLE mappings ADD COLUMN user_id TEXT NOT NULL DEFAULT 'default_user'")
+    cursor.execute(
+        "ALTER TABLE mappings ADD COLUMN user_id TEXT NOT NULL DEFAULT 'default_user'"
+    )
 ```
 
 ### B. Preserve Ownership on Upsert

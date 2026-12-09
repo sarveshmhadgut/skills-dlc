@@ -41,13 +41,33 @@ def test_audit_vault_flags_drift_links_and_canvas_overlaps(tmp_path: Path) -> No
 
     canvas = {
         "nodes": [
-            {"id": "a", "type": "text", "text": "A", "x": 0, "y": 0, "width": 100, "height": 100},
-            {"id": "b", "type": "text", "text": "B", "x": 50, "y": 50, "width": 100, "height": 100},
+            {
+                "id": "a",
+                "type": "text",
+                "text": "A",
+                "x": 0,
+                "y": 0,
+                "width": 100,
+                "height": 100,
+            },
+            {
+                "id": "b",
+                "type": "text",
+                "text": "B",
+                "x": 50,
+                "y": 50,
+                "width": 100,
+                "height": 100,
+            },
         ],
         "edges": [{"id": "e1", "fromNode": "a", "toNode": "ghost"}],
     }
-    (tmp_path / "Skills Architecture.canvas").write_text(json.dumps(canvas), encoding="utf-8")
+    (tmp_path / "Skills Architecture.canvas").write_text(
+        json.dumps(canvas), encoding="utf-8"
+    )
 
-    findings = audit_vault(tmp_path, [skill_dir], {"demo-skill": {"description": "Short desc."}})
+    findings = audit_vault(
+        tmp_path, [skill_dir], {"demo-skill": {"description": "Short desc."}}
+    )
     codes = {f.code for f in findings}
     assert {"VL001", "VL002", "VL003", "VL004"} <= codes

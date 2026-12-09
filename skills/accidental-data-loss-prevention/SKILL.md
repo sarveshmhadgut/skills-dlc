@@ -51,7 +51,9 @@ A comprehensive operational safety manual designed to protect codebases, persist
   store_exists = persist_dirpath.exists() and any(persist_dirpath.iterdir())
   if use_existing and store_exists:
       logging.info(f"Loading existing vector store from {persist_dirpath}")
-      return Chroma(persist_directory=str(persist_dirpath), embedding_function=embedding_model)
+      return Chroma(
+          persist_directory=str(persist_dirpath), embedding_function=embedding_model
+      )
   ```
 
 ### B. Preserving Directory Skeletons (`.gitkeep`)

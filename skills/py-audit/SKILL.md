@@ -50,6 +50,7 @@ Checks for:
 - Relative imports (`from .` / `from ..`)
 - Raw dict subscripting (`state[...]`, `config[...]`, `configurable[...]`, `params[...]`, `PARAMS_CONFIGS[...]`, `PROMPTS_CONFIGS[...]`)
 - Missing `__all__` or `__all__` not placed at module bottom
+- **Package `__init__.py` Hygiene**: Verify `src/__init__.py` and `src/*/__init__.py` have a module docstring, clean public API exports (only public symbols, not internal clutter), and sorted `__all__: list[str]`. Keep `app/__init__.py` and any subpackage with import-time side effects (eager network/NLTK/app initialization) limited to a docstring and `__all__` without eager side-effecting imports.
 - Legacy `typing.List`/`Dict`/`Optional`/`Union` imports
 - Direct `import logging` instead of project logger (`src.logger`)
 - Dangerous sinks (`eval`, `exec`, `pickle.loads`, `yaml.load` without `SafeLoader`, `subprocess.*(..., shell=True)`)

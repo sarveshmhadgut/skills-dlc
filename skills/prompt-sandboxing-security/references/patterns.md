@@ -101,8 +101,8 @@ class SensitiveTokenFilter(logging.Filter):
 
     PATTERNS: tuple[re.Pattern, ...] = (
         re.compile(r"(AIza[0-9A-Za-z-_]{35})"),  # Google API Keys
-        re.compile(r"(sk-[a-zA-Z0-9]{32,})"),   # OpenAI Keys
-        re.compile(r"(lsv2_[a-zA-Z0-9_]{30,})"), # LangSmith Keys
+        re.compile(r"(sk-[a-zA-Z0-9]{32,})"),  # OpenAI Keys
+        re.compile(r"(lsv2_[a-zA-Z0-9_]{30,})"),  # LangSmith Keys
         re.compile(r"Bearer\s+([a-zA-Z0-9_\-\.]{15,})"),
     )
 

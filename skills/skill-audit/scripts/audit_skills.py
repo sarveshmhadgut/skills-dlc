@@ -41,8 +41,12 @@ MAX_SKILL_LINES: Final[int] = 500
 MAX_STARTUP_TOKENS: Final[int] = 2000
 OVERLAP_JACCARD_THRESHOLD: Final[float] = 0.45
 OVERLAP_MIN_SHARED_TOKENS: Final[int] = 4
-SCRIPT_EXTENSIONS: Final[frozenset[str]] = frozenset({".py", ".sh", ".bash", ".js", ".ts"})
-IGNORED_DIRS: Final[frozenset[str]] = frozenset({".git", "__pycache__", "node_modules", ".venv"})
+SCRIPT_EXTENSIONS: Final[frozenset[str]] = frozenset(
+    {".py", ".sh", ".bash", ".js", ".ts"}
+)
+IGNORED_DIRS: Final[frozenset[str]] = frozenset(
+    {".git", "__pycache__", "node_modules", ".venv"}
+)
 STOPWORDS: Final[frozenset[str]] = frozenset(
     {
         "a",
@@ -112,7 +116,9 @@ def parse_frontmatter(text: str) -> dict[str, str] | None:
             key, _, val = raw_line.partition(":")
             current_key = key.strip()
             cleaned = val.strip()
-            buffer = [] if cleaned in {">", ">-", "|", "|-", ""} else [cleaned.strip("\"'")]
+            buffer = (
+                [] if cleaned in {">", ">-", "|", "|-", ""} else [cleaned.strip("\"'")]
+            )
         elif current_key is not None:
             buffer.append(raw_line.strip())
 
@@ -132,13 +138,21 @@ def audit_frontmatter(
     fm = parse_frontmatter(text)
     if fm is None:
         findings.append(
-            Finding(skill_name, "critical", "FM001", "Missing or malformed YAML frontmatter.", rel)
+            Finding(
+                skill_name,
+                "critical",
+                "FM001",
+                "Missing or malformed YAML frontmatter.",
+                rel,
+            )
         )
         return findings, None
 
     name_val = fm.get("name", "")
     if not name_val:
-        findings.append(Finding(skill_name, "critical", "FM002", "Missing 'name' field.", rel))
+        findings.append(
+            Finding(skill_name, "critical", "FM002", "Missing 'name' field.", rel)
+        )
     else:
         if not NAME_FORMAT_RE.match(name_val):
             findings.append(
@@ -174,7 +188,9 @@ def audit_frontmatter(
     desc_val = fm.get("description", "")
     if not desc_val:
         findings.append(
-            Finding(skill_name, "critical", "FM005", "Missing 'description' field.", rel)
+            Finding(
+                skill_name, "critical", "FM005", "Missing 'description' field.", rel
+            )
         )
     else:
         if len(desc_val) < 40:
@@ -275,7 +291,9 @@ def audit_scripts(skill_dir: Path) -> list[Finding]:
             continue
 
         content = path.read_text(encoding="utf-8", errors="replace")
-        if any(ch in content for ch in ("\u200b", "\u200c", "\u200d", "\ufeff", "\u2060")):
+        if any(
+            ch in content for ch in ("\u200b", "\u200c", "\u200d", "\ufeff", "\u2060")
+        ):
             findings.append(
                 Finding(
                     skill_name,
@@ -321,18 +339,22 @@ def audit_scripts(skill_dir: Path) -> list[Finding]:
     return findings
 
 
-def audit_repo_alignment(
-    repo_root: Path, skill_dirs: list[Path]
-) -> list[Finding]:
+def audit_repo_alignment(repo_root: Path, skill_dirs: list[Path]) -> list[Finding]:
     """Check README.md catalog alignment and global symlink status."""
     findings: list[Finding] = []
     readme = repo_root / "README.md"
-    readme_text = readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else ""
+    readme_text = (
+        readme.read_text(encoding="utf-8", errors="replace") if readme.is_file() else ""
+    )
     global_skills_dir = Path.home() / ".gemini" / "config" / "skills"
 
     for skill_dir in skill_dirs:
         name = skill_dir.name
-        if readme_text and f"`{name}`" not in readme_text and f"{name}/" not in readme_text:
+        if (
+            readme_text
+            and f"`{name}`" not in readme_text
+            and f"{name}/" not in readme_text
+        ):
             findings.append(
                 Finding(
                     name,
@@ -364,7 +386,11 @@ def audit_directory_hygiene(repo_root: Path) -> list[Finding]:
     findings: list[Finding] = []
 
     for entry in sorted(repo_root.iterdir()):
-        if not entry.is_dir() or entry.name.startswith(".") or entry.name in IGNORED_DIRS:
+        if (
+            not entry.is_dir()
+            or entry.name.startswith(".")
+            or entry.name in IGNORED_DIRS
+        ):
             continue
         if not (entry / "SKILL.md").is_file():
             findings.append(
@@ -404,7 +430,10 @@ def audit_trigger_overlaps(parsed_skills: dict[str, dict[str, str]]) -> list[Fin
     """Detect pairs of skills with high keyword overlap in their trigger descriptions."""
     findings: list[Finding] = []
     names = sorted(parsed_skills)
-    token_map = {name: _description_tokens(parsed_skills[name].get("description", "")) for name in names}
+    token_map = {
+        name: _description_tokens(parsed_skills[name].get("description", ""))
+        for name in names
+    }
 
     for idx, left in enumerate(names):
         left_tokens = token_map[left]
@@ -417,7 +446,10 @@ def audit_trigger_overlaps(parsed_skills: dict[str, dict[str, str]]) -> list[Fin
             shared = left_tokens & right_tokens
             union = left_tokens | right_tokens
             jaccard = len(shared) / len(union) if union else 0.0
-            if len(shared) >= OVERLAP_MIN_SHARED_TOKENS and jaccard >= OVERLAP_JACCARD_THRESHOLD:
+            if (
+                len(shared) >= OVERLAP_MIN_SHARED_TOKENS
+                and jaccard >= OVERLAP_JACCARD_THRESHOLD
+            ):
                 findings.append(
                     Finding(
                         f"{left} <-> {right}",
@@ -451,33 +483,81 @@ def audit_vault(
         missing = sorted(set(skill_names) - set(cat_names))
         extra = sorted(set(cat_names) - set(skill_names))
         findings.append(
-            Finding("vault", "warning", "VL001", f"Catalog mismatch (missing={missing}, extra={extra}).", str(catalog_dir))
+            Finding(
+                "vault",
+                "warning",
+                "VL001",
+                f"Catalog mismatch (missing={missing}, extra={extra}).",
+                str(catalog_dir),
+            )
         )
 
     for name in sorted(set(skill_names) & set(cat_names)):
         cat_file = catalog_dir / f"{name}.md"
         cat_text = cat_file.read_text(encoding="utf-8", errors="replace")
-        if f"source: skills/{name}/SKILL.md" not in cat_text or f"![[skills/{name}/SKILL]]" not in cat_text:
-            findings.append(Finding(name, "warning", "VL001", "Catalog note missing source or SKILL embed.", str(cat_file)))
+        if (
+            f"source: skills/{name}/SKILL.md" not in cat_text
+            or f"![[skills/{name}/SKILL]]" not in cat_text
+        ):
+            findings.append(
+                Finding(
+                    name,
+                    "warning",
+                    "VL001",
+                    "Catalog note missing source or SKILL embed.",
+                    str(cat_file),
+                )
+            )
         m_desc = re.search(r'^description:\s*"(.*)"$', cat_text, re.MULTILINE)
-        skill_desc = re.sub(r"\s+", " ", parsed_skills.get(name, {}).get("description", "")).strip()
-        if m_desc and skill_desc and re.sub(r"\s+", " ", m_desc.group(1)).strip() != skill_desc:
-            findings.append(Finding(name, "info", "VL002", "Catalog description differs from SKILL.md.", str(cat_file)))
+        skill_desc = re.sub(
+            r"\s+", " ", parsed_skills.get(name, {}).get("description", "")
+        ).strip()
+        if (
+            m_desc
+            and skill_desc
+            and re.sub(r"\s+", " ", m_desc.group(1)).strip() != skill_desc
+        ):
+            findings.append(
+                Finding(
+                    name,
+                    "info",
+                    "VL002",
+                    "Catalog description differs from SKILL.md.",
+                    str(cat_file),
+                )
+            )
 
     welcome_text = welcome_path.read_text(encoding="utf-8", errors="replace")
     m_wc = re.search(r"\((\d+)\s+Active Skills\)", welcome_text)
     if m_wc and int(m_wc.group(1)) != n_skills:
-        findings.append(Finding("vault", "warning", "VL001", f"Welcome.md count is {m_wc.group(1)}, expected {n_skills}.", str(welcome_path)))
+        findings.append(
+            Finding(
+                "vault",
+                "warning",
+                "VL001",
+                f"Welcome.md count is {m_wc.group(1)}, expected {n_skills}.",
+                str(welcome_path),
+            )
+        )
 
     readme_path = vault_root / "README.md"
     if readme_path.is_file():
         readme_text = readme_path.read_text(encoding="utf-8", errors="replace")
         m_rc = re.search(r"\((\d+)\s+skills\)", readme_text)
         if m_rc and int(m_rc.group(1)) != n_skills:
-            findings.append(Finding("vault", "warning", "VL001", f"README.md count is {m_rc.group(1)}, expected {n_skills}.", str(readme_path)))
+            findings.append(
+                Finding(
+                    "vault",
+                    "warning",
+                    "VL001",
+                    f"README.md count is {m_rc.group(1)}, expected {n_skills}.",
+                    str(readme_path),
+                )
+            )
 
     md_files = [
-        p for p in vault_root.rglob("*.md")
+        p
+        for p in vault_root.rglob("*.md")
         if ".git" not in p.parts and ".obsidian" not in p.parts
     ]
     for md in md_files:
@@ -491,14 +571,36 @@ def audit_vault(
             rel = target.split("#")[0]
             if not rel or "<" in rel or ">" in rel:
                 continue
-            if not (md.parent / rel).resolve().exists() and not (md.parent / rel.replace("%20", " ")).resolve().exists():
-                findings.append(Finding("vault", "warning", "VL003", f"Broken markdown link '{target}'.", str(md)))
+            if (
+                not (md.parent / rel).resolve().exists()
+                and not (md.parent / rel.replace("%20", " ")).resolve().exists()
+            ):
+                findings.append(
+                    Finding(
+                        "vault",
+                        "warning",
+                        "VL003",
+                        f"Broken markdown link '{target}'.",
+                        str(md),
+                    )
+                )
         for m in re.finditer(r"!?\[\[([^|\]]+)", cleaned):
             wt = m.group(1)
             if "<" in wt or ">" in wt:
                 continue
-            if not (vault_root / wt).exists() and not (vault_root / f"{wt}.md").exists():
-                findings.append(Finding("vault", "warning", "VL003", f"Broken wikilink '[[{wt}]]'.", str(md)))
+            if (
+                not (vault_root / wt).exists()
+                and not (vault_root / f"{wt}.md").exists()
+            ):
+                findings.append(
+                    Finding(
+                        "vault",
+                        "warning",
+                        "VL003",
+                        f"Broken wikilink '[[{wt}]]'.",
+                        str(md),
+                    )
+                )
 
     canvas_path = vault_root / "Skills Architecture.canvas"
     if canvas_path.is_file():
@@ -506,8 +608,19 @@ def audit_vault(
         nodes = canvas.get("nodes", [])
         node_ids = {n.get("id") for n in nodes}
         for edge in canvas.get("edges", []):
-            if edge.get("fromNode") not in node_ids or edge.get("toNode") not in node_ids:
-                findings.append(Finding("vault", "warning", "VL004", f"Dangling canvas edge '{edge.get('id')}'.", str(canvas_path)))
+            if (
+                edge.get("fromNode") not in node_ids
+                or edge.get("toNode") not in node_ids
+            ):
+                findings.append(
+                    Finding(
+                        "vault",
+                        "warning",
+                        "VL004",
+                        f"Dangling canvas edge '{edge.get('id')}'.",
+                        str(canvas_path),
+                    )
+                )
         text_nodes = [n for n in nodes if n.get("type") == "text"]
         for i, a in enumerate(text_nodes):
             for b in text_nodes[i + 1 :]:
@@ -517,12 +630,22 @@ def audit_vault(
                     and a["y"] < b["y"] + b["height"]
                     and a["y"] + a["height"] > b["y"]
                 ):
-                    findings.append(Finding("vault", "warning", "VL004", f"Overlapping canvas nodes '{a.get('id')}' and '{b.get('id')}'.", str(canvas_path)))
+                    findings.append(
+                        Finding(
+                            "vault",
+                            "warning",
+                            "VL004",
+                            f"Overlapping canvas nodes '{a.get('id')}' and '{b.get('id')}'.",
+                            str(canvas_path),
+                        )
+                    )
 
     return findings
 
 
-def compute_startup_budget(parsed_skills: dict[str, dict[str, str]]) -> tuple[int, int, list[Finding]]:
+def compute_startup_budget(
+    parsed_skills: dict[str, dict[str, str]],
+) -> tuple[int, int, list[Finding]]:
     """Estimate total startup context characters/tokens for name + description frontmatter."""
     total_chars = sum(
         len(fm.get("name", "")) + len(fm.get("description", ""))
@@ -571,9 +694,13 @@ def format_text_report(
     ]
     if budget is not None:
         total_chars, est_tokens = budget
-        lines.append(f"Startup index budget: {total_chars} chars (~{est_tokens} tokens).")
+        lines.append(
+            f"Startup index budget: {total_chars} chars (~{est_tokens} tokens)."
+        )
     for f in findings:
-        lines.append(f"[{f.severity.upper()}] {f.skill} ({f.code}): {f.message} -> {f.file}")
+        lines.append(
+            f"[{f.severity.upper()}] {f.skill} ({f.code}): {f.message} -> {f.file}"
+        )
     return "\n".join(lines)
 
 

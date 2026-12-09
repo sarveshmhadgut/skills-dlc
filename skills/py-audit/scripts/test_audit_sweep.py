@@ -36,7 +36,7 @@ def test_scan_file_catches_conventions_and_sinks(tmp_path: Path) -> None:
         "def run(state: dict[str, str], x: Optional[str] = None) -> str:\n"
         '    yaml.load("a: 1")\n'
         '    subprocess.run("echo hi", shell=True)\n'
-        '    ev' + 'al("1+1")\n'
+        "    ev" + 'al("1+1")\n'
         '    return state["k"]\n',
         encoding="utf-8",
     )
@@ -75,3 +75,27 @@ def test_main_strict_exit_code(tmp_path: Path) -> None:
     good = tmp_path / "good.py"
     good.write_text('x: int = 1\n__all__: list[str] = ["x"]\n', encoding="utf-8")
     assert main([str(good), "--strict"]) == 0
+
+
+def test_scan_file_init_hygiene(tmp_path: Path) -> None:
+    """__init__.py checks require docstring, sorted __all__, and no eager imports under app/."""
+    src_pkg = tmp_path / "src"
+    src_pkg.mkdir()
+    clean_init = src_pkg / "__init__.py"
+    clean_init.write_text(
+        '"""Core package."""\n\nfrom src.mod import Alpha, Beta\n\n__all__: list[str] = ["Alpha", "Beta"]\n',
+        encoding="utf-8",
+    )
+    assert scan_file(clean_init) == []
+
+    app_pkg = tmp_path / "app"
+    app_pkg.mkdir()
+    bad_app_init = app_pkg / "__init__.py"
+    bad_app_init.write_text(
+        'from app.main import server\n\n__all__: list[str] = ["zebra", "alpha"]\n',
+        encoding="utf-8",
+    )
+    tags = "\n".join(scan_file(bad_app_init))
+    assert "Missing module docstring" in tags
+    assert "Eager import in app __init__.py" in tags
+    assert "not sorted alphabetically" in tags
