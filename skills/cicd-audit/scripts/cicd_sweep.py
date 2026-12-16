@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Read-only static scanner for GitHub Actions workflows, Dockerfile, and .dockerignore."""
 
 from __future__ import annotations
@@ -144,7 +145,8 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if (args.strict and findings) else 0
 
 
-__all__: list[str] = ["main", "scan_dockerfile", "scan_dockerignore", "scan_workflow"]
-
 if __name__ == "__main__":
     sys.exit(main())
+
+
+__all__: list[str] = ["main", "scan_dockerfile", "scan_dockerignore", "scan_workflow"]

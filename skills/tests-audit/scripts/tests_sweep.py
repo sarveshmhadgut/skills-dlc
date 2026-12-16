@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Read-only AST scanner for pytest quality, flakiness, and module coverage gaps."""
 
 from __future__ import annotations
@@ -139,7 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if (args.strict and findings) else 0
 
 
-__all__: list[str] = ["find_untested_modules", "main", "scan_test_file"]
-
 if __name__ == "__main__":
     sys.exit(main())
+
+
+__all__: list[str] = ["find_untested_modules", "main", "scan_test_file"]

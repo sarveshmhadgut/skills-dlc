@@ -99,3 +99,6 @@ def test_scan_file_init_hygiene(tmp_path: Path) -> None:
     assert "Missing module docstring" in tags
     assert "Eager import in app __init__.py" in tags
     assert "not sorted alphabetically" in tags
+
+
+__all__: list[str] = []

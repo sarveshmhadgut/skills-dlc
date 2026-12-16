@@ -1,9 +1,8 @@
 ---
 name: skill-repair
 description: >-
-  Fixes and re-installs agent skills that have failed installation, providing
-  context and permissions to surgically update `manifest.json` after repair. Use
-  when fixing or re-installing broken agent skills.
+  Fixes and re-installs broken agent skills, updating `manifest.json` after
+  repair. Use when repairing or re-installing failed skills.
 license: Apache-2.0
 metadata:
   version: v1

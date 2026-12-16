@@ -75,3 +75,6 @@ def test_main_strict_exit_code(tmp_path: Path) -> None:
         "# App\n```mermaid\nflowchart TD\n  A-->B\n```\n", encoding="utf-8"
     )
     assert main([str(tmp_path), "--strict"]) == 0
+
+
+__all__: list[str] = []

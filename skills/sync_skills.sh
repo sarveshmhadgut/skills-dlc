@@ -10,7 +10,10 @@ BOLD='\033[1m'
 NC='\033[0m' # No Color
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_DIR="${HOME}/.gemini/config/skills"
+TARGET_DIRS=(
+    "${HOME}/.gemini/config/skills"
+    "${HOME}/.agents/skills"
+)
 
 DRY_RUN=false
 STATUS_ONLY=false
@@ -19,8 +22,9 @@ print_usage() {
     cat << EOF
 Usage: ./sync_skills.sh [OPTIONS]
 
-Synchronizes centralized skills from this repository to the Antigravity
-global discovery directory (~/.gemini/config/skills/) using symbolic links.
+Synchronizes centralized skills from this repository to Antigravity
+(~/.gemini/config/skills/) and T3 Code / cross-provider agents (~/.agents/skills/)
+using symbolic links.
 
 Options:
   -n, --dry-run   Preview symlink operations without modifying the filesystem
@@ -28,7 +32,7 @@ Options:
   -h, --help      Show this help message
 
 Source Directory: $SCRIPT_DIR
-Target Directory: $TARGET_DIR
+Target Directories: ${TARGET_DIRS[*]}
 EOF
 }
 
@@ -56,22 +60,25 @@ echo -e "\n${BOLD}${BLUE}====================================================${N
 echo -e "${BOLD}${BLUE}       CENTRALIZED SKILLS SYNCHRONIZER              ${NC}"
 echo -e "${BOLD}${BLUE}====================================================${NC}"
 echo -e "Source: ${BOLD}$SCRIPT_DIR${NC}"
-echo -e "Target: ${BOLD}$TARGET_DIR${NC}\n"
-
-if [ ! -d "$TARGET_DIR" ]; then
-    if [ "$DRY_RUN" = true ]; then
-        echo -e "${YELLOW}[DRY-RUN] Target directory $TARGET_DIR would be created.${NC}"
-    else
-        mkdir -p "$TARGET_DIR"
-        echo -e "${GREEN}Created target directory: $TARGET_DIR${NC}"
-    fi
-fi
+echo -e "Targets: ${BOLD}${TARGET_DIRS[*]}${NC}\n"
 
 SYNCED_COUNT=0
 EXISTING_COUNT=0
 SKIPPED_COUNT=0
 
-for item in "$SCRIPT_DIR"/*; do
+for TARGET_DIR in "${TARGET_DIRS[@]}"; do
+    echo -e "${BOLD}Target: $TARGET_DIR${NC}"
+
+    if [ ! -d "$TARGET_DIR" ]; then
+        if [ "$DRY_RUN" = true ]; then
+            echo -e "${YELLOW}[DRY-RUN] Target directory $TARGET_DIR would be created.${NC}"
+        else
+            mkdir -p "$TARGET_DIR"
+            echo -e "${GREEN}Created target directory: $TARGET_DIR${NC}"
+        fi
+    fi
+
+    for item in "$SCRIPT_DIR"/*; do
     if [ ! -d "$item" ]; then
         continue
     fi
@@ -113,6 +120,7 @@ for item in "$SCRIPT_DIR"/*; do
         echo -e "  ${GREEN}✔${NC} Linked: ${BOLD}$skill_name${NC} -> $target_path"
         SYNCED_COUNT=$((SYNCED_COUNT + 1))
     fi
+    done
 done
 
 echo -e "\n${BOLD}${BLUE}----------------------------------------------------${NC}"

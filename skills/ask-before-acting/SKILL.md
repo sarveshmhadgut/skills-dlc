@@ -1,27 +1,59 @@
 ---
 name: ask-before-acting
 description: >-
-  Guidelines for using the ask_question tool effectively (multi-select checkboxes,
-  recommended options, tool-first ordering, and when to skip for plain text).
-  Use when presenting implementation plans, actionable fixes, or multi-choice confirmations.
+  Guidelines for ask_question (plain-language options, multi-select checkboxes,
+  plan-first ordering, 1-to-1 parity, when to skip). Use when presenting plans,
+  fixes, or multi-choice prompts.
 ---
 
 # `ask_question` Usage Standards
 
-Use `ask_question` to present structured choices and confirm actionable plans before execution.
+Follow this flow for every turn:
+`User Query -> AI Response (mandatory) -> Implementation Plan (optional: only when proposing changes)`.
 
-## Core Rules
+Only invoke `ask_question` when the user explicitly invokes `/ask-before-acting` or when you need to clarify ambiguous choices, not automatically on every `Implementation Plan`.
 
-1. **Tool-First Ordering**: Whenever a response includes an implementation plan, numbered action steps, or fixes, invoke `ask_question` (`is_multi_select: true`) **before or alongside** the response text in the same turn.
-2. **Actionable Checkboxes**: List each actionable item as a distinct option.
+## Core rules
+
+1. **Explicit or Clarification-Only Invocation**: Only invoke `ask_question` (`is_multi_select: true`) when the user explicitly invokes `/ask-before-acting` or when clarifying ambiguous choices. Do not auto-invoke `ask_question` on every `Implementation Plan` before the AI response and plan are shown.
+2. **Layman Terms Over Jargon (What / Why / How)**: Write every question and option in everyday language so anyone immediately understands **what** changes, **why** it helps, and **how** it behaves.
+   - **No Technical or Parenthetical Dumps**: Never put class/API names, parameter names, numeric constants, or parenthetical code lists (e.g. `(gaussianBlur + ...)`, `(bevelWidth 24.0, pow(t, 1.35))`) in option labels.
+   - **Translate Concepts**: Turn UI framework jargon, system materials, and internal mechanics into everyday visual or behavioral descriptions.
+   - **Keep Mechanics in the Plan**: Put exact file paths, symbols, parameters, and numbers in the response prose, not inside the checkbox text.
+   - **Short & Distinct**: Keep each option concise and scannable with non-overlapping scope.
+3. **Actionable Checkboxes & 1-to-1 Parity**:
+   - **1-to-1 Plan/Option Parity**: Every actionable item in the `Implementation Plan` must map 1-to-1 to its own checkbox option in `ask_question`. Do not merge, summarize, or drop items.
+   - **No Option Count Cap**: Do not restrict `ask_question` to fewer options when more plan items are available.
    - Put the recommended option first, prefixed with `(Recommended)`.
    - Never include a `"Skip"` option (the UI handles skipping/custom input).
-   - Keep `minItems >= 2` (tool validation requires at least 2 options).
+   - Keep `minItems >= 2` (tool validation requires at least 2 options). For a 1-item plan, either pair it with a separate verification step or treat it as a trivial confirmation and skip `ask_question`.
    - **No Sensitive/Git Execution Options**: Never include options that execute `git` write/state-altering commands or other sensitive/destructive operations; instead, offer an option to provide the commands for the user to run manually.
-3. **Zero Trailing Prompt Text**: Do not add *"Would you like me to proceed?"* or *"Let me know..."* after invoking `ask_question`.
+4. **Zero Trailing Prompt Text**: Do not add *"Would you like me to proceed?"* or *"Let me know..."* after invoking `ask_question`.
 
-## Exceptions (When NOT to Invoke)
+## Option clarity examples
 
-- **Pure Q&A / Explanations**: When the user asks a question without requesting code or file changes.
+- **Avoid (API & parameter dump)**: `"Unify SystemGlassBackdrop into a single CABackdropLayer (gaussianBlur + colorSaturate + displacementMap) to eliminate the central/rim seam"`
+- **Prefer (layman What/Why/How)**: `"(Recommended) Combine the glass layers into one surface (what) so the center and edge blend smoothly without ghosting (why/how)"`
+- **Avoid (UI/platform jargon)**: `"Use Material3 frosted-glass CardSurface with 16dp corner radius"`
+- **Prefer (layman terms)**: `"(Recommended) Soft frosted-glass cards with rounded corners"`
+- **Avoid (code jargon)**: `"Update AuthMiddleware.verify_jwt() in src/auth.py to enforce exp claim and return HTTP 401"`
+- **Prefer (layman terms)**: `"(Recommended) Reject expired login tokens with an unauthorized error"`
+
+### 1-to-1 plan-to-option parity example
+
+- **Plan**:
+  1. Add `exp` claim check in `src/auth.py`
+  2. Return HTTP 401 on expired tokens in `src/middleware.py`
+  3. Add unit test in `tests/test_auth.py`
+- **Options (3 items -> 3 checkboxes)**:
+  1. `"(Recommended) Reject expired login tokens so old sessions cannot stay active"`
+  2. `"Return an unauthorized error when a token is expired so clients know to sign in again"`
+  3. `"Add automated tests for expired tokens to prevent future regressions"`
+
+## Exceptions (when not to invoke)
+
+- **Pure Q&A / Explanations**: When the user asks a question without requesting code, file, or system changes, even if the answer uses numbered lists.
+- **Diagnostic / Troubleshooting Questions**: When explaining why something happens or answering a query without proposing an implementation plan or edits. Numbered diagnostic points alone do not trigger `ask_question`.
 - **Trivial Yes/No**: Simple confirmations when no multi-step plan is involved.
 - **Explicit User Override**: When the user explicitly asks for commands to run manually instead (e.g. `/git-commit-standards` where the user prefers manual `git` commands).
+- **`/grill-me` Quizzes / Interview Prep**: Omit `(Recommended)` on the correct answer and randomize option order instead of placing the correct answer first.

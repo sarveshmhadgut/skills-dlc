@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Read-only AST and pattern sweep for Python codebase audits."""
 
 from __future__ import annotations
@@ -233,7 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if (args.strict and all_findings) else 0
 
 
-__all__: list[str] = ["main", "scan_file"]
-
 if __name__ == "__main__":
     sys.exit(main())
+
+
+__all__: list[str] = ["main", "scan_file"]

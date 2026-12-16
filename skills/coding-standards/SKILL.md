@@ -202,6 +202,12 @@ All markdown files (`README.md`, `AGENTS.md`, `SKILL.md`, `references/*.md`) mus
 
 ---
 
+## 6.5 Naming Convention
+
+- Always use full descriptive variable names (no abbreviations like `doc`, `docs`, `metas`, `idx`, `ch`, `cfg`, `res`). Use `document`, `documents`, `metadatas`, `index`, `character`, `config`, `result`.
+
+---
+
 ## 7. Verification
 
 - [ ] No `.env` or secret values inspected, logged, or hardcoded

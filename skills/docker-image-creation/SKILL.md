@@ -1,9 +1,9 @@
 ---
 name: docker-image-creation
 description: >-
-  Build, tag, scan, and verify production Docker images (BuildKit/buildx, OCI
-  metadata, SBOM/provenance, CVE checks, runtime smoke tests). Use when building,
-  scanning, or publishing images; complements container-hardening.
+  Build, tag, scan, and verify production Docker images (BuildKit, OCI
+  metadata, SBOM, CVE checks, smoke tests). Use when building or publishing
+  images.
 ---
 
 # Docker Image Creation Guide

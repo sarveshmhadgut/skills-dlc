@@ -1,9 +1,9 @@
 ---
 name: container-hardening
 description: >-
-  Hardened production Dockerfiles: multi-stage builds, non-root users, uv caching,
-  minimal base images, PID 1 signal handling, healthchecks, and .dockerignore.
-  Use when authoring or hardening Dockerfiles and container configs.
+  Hardened production Dockerfiles (multi-stage, non-root, uv caching, minimal
+  base, PID 1 signals, healthchecks, .dockerignore). Use when authoring or
+  hardening containers.
 ---
 
 # Production Container Hardening Guide

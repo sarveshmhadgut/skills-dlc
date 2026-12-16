@@ -1,0 +1,42 @@
+[
+  {
+    "id": "pure_qa",
+    "query": "What does sync_skills.sh do?",
+    "expect_ask_question": false
+  },
+  {
+    "id": "diagnostic",
+    "query": "Why did mkdir ~/.agents fail with Operation not permitted?",
+    "expect_ask_question": false
+  },
+  {
+    "id": "trivial_yes_no",
+    "query": "Should I keep SKILL.md as the single source of truth? Yes or no.",
+    "expect_ask_question": false
+  },
+  {
+    "id": "manual_commands",
+    "query": "Give me the git commands to commit these changes manually.",
+    "expect_ask_question": false
+  },
+  {
+    "id": "code_change",
+    "query": "Add logging to sync_skills.sh and update README.md.",
+    "expect_ask_question": true
+  },
+  {
+    "id": "multi_step_refactor",
+    "query": "Refactor the auth middleware to reject expired JWT tokens and add tests.",
+    "expect_ask_question": true
+  },
+  {
+    "id": "audit_with_fixes",
+    "query": "Audit skills/ask-before-acting/SKILL.md and propose fixes for any lint issues.",
+    "expect_ask_question": true
+  },
+  {
+    "id": "bug_fix_proposal",
+    "query": "Propose fixes for the non-deterministic ask_question behavior.",
+    "expect_ask_question": true
+  }
+]

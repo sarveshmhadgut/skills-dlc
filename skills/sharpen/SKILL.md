@@ -1,9 +1,9 @@
 ---
 name: sharpen
 description: >-
-  Make a task deeper, not bigger, then rewrite the prompt with expert methods,
-  rawer inputs, and external verification criteria. Use when a prompt feels
-  shallow, vague, or overly summarized before starting implementation.
+  Deepen tasks and rewrite prompts with expert methods, raw inputs, and external
+  verification criteria. Use when a prompt feels vague or shallow before
+  implementation.
 ---
 
 # Sharpen

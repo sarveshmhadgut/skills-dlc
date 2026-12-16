@@ -71,3 +71,6 @@ def test_audit_vault_flags_drift_links_and_canvas_overlaps(tmp_path: Path) -> No
     )
     codes = {f.code for f in findings}
     assert {"VL001", "VL002", "VL003", "VL004"} <= codes
+
+
+__all__: list[str] = []

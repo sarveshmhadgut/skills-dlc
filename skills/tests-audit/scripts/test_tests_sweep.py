@@ -72,3 +72,6 @@ def test_find_untested_modules_and_main(tmp_path: Path) -> None:
     assert len(gaps) == 1
     assert "test_beta.py" in gaps[0]
     assert main([str(tests), "--strict"]) == 0
+
+
+__all__: list[str] = []

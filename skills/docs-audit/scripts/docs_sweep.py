@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Read-only static scanner for AGENTS.md, GEMINI.md, and README.md audits."""
 
 from __future__ import annotations
@@ -225,7 +226,8 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if (args.strict and findings) else 0
 
 
-__all__: list[str] = ["main", "scan_readme", "scan_readme_standards", "scan_rule_file"]
-
 if __name__ == "__main__":
     sys.exit(main())
+
+
+__all__: list[str] = ["main", "scan_readme", "scan_readme_standards", "scan_rule_file"]

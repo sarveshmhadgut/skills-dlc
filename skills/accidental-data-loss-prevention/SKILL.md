@@ -1,9 +1,9 @@
 ---
 name: accidental-data-loss-prevention
 description: >-
-  Stop-and-verify safety protocol requiring explicit user confirmation before
-  destructive, irreversible, or state-altering commands (files, Git, DBs, cloud).
-  Use when running deletions, drops, or resets.
+  Stop-and-verify safety protocol requiring explicit confirmation before
+  destructive commands (files, Git, DBs, cloud). Use when running deletions,
+  drops, or resets.
 ---
 
 # Accidental Data Loss Prevention Protocol

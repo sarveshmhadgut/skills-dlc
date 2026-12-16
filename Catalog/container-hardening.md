@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/devops
-description: "Hardened production Dockerfiles: multi-stage builds, non-root users, uv caching, minimal base images, PID 1 signal handling, healthchecks, and .dockerignore. Use when authoring or hardening Dockerfiles and container configs."
+description: "Hardened production Dockerfiles (multi-stage, non-root, uv caching, minimal base, PID 1 signals, healthchecks, .dockerignore). Use when authoring or hardening containers."
 source: skills/container-hardening/SKILL.md
 ---
 
 # container-hardening
 
-> **Trigger**: Hardened production Dockerfiles: multi-stage builds, non-root users, uv caching, minimal base images, PID 1 signal handling, healthchecks, and .dockerignore. Use when authoring or hardening Dockerfiles and container configs.
+> **Trigger**: Hardened production Dockerfiles (multi-stage, non-root, uv caching, minimal base, PID 1 signals, healthchecks, .dockerignore). Use when authoring or hardening containers.
 
 **Related**: [[Catalog/docker-image-creation|docker-image-creation]] • [[Catalog/managing-python-dependencies|managing-python-dependencies]] • [[Catalog/release-engineering-ci|release-engineering-ci]]
 **Assets**: `references/`

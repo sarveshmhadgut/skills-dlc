@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/agentic
-description: "Fixes and re-installs agent skills that have failed installation, providing context and permissions to surgically update `manifest.json` after repair. Use when fixing or re-installing broken agent skills."
+description: "Fixes and re-installs broken agent skills, updating `manifest.json` after repair. Use when repairing or re-installing failed skills."
 source: skills/skill-repair/SKILL.md
 ---
 
 # skill-repair
 
-> **Trigger**: Fixes and re-installs agent skills that have failed installation, providing context and permissions to surgically update `manifest.json` after repair. Use when fixing or re-installing broken agent skills.
+> **Trigger**: Fixes and re-installs broken agent skills, updating `manifest.json` after repair. Use when repairing or re-installing failed skills.
 
 **Related**: [[Catalog/skill-audit|skill-audit]] • [[Catalog/agy-customizations|agy-customizations]]
 

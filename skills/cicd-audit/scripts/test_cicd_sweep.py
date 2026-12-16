@@ -83,3 +83,6 @@ def test_main_strict_exit_code(tmp_path: Path) -> None:
     """--strict exits 1 when findings exist."""
     (tmp_path / ".dockerignore").write_text("*.pyc\n", encoding="utf-8")
     assert main([str(tmp_path), "--strict"]) == 1
+
+
+__all__: list[str] = []

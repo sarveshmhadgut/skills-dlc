@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+  echo "Usage: $0 [IMAGE_NAME] [IMAGE_TAG]"
+  echo "Build, verify non-root runtime, smoke test, and scan a Docker image."
+  exit 0
+fi
+
 IMAGE_NAME="${1:-vigilis-app}"
 IMAGE_TAG="${2:-$(git rev-parse --short HEAD 2>/dev/null || echo local)}"
 FULL_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}"
