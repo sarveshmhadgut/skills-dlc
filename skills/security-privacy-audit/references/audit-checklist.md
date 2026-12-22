@@ -7,14 +7,14 @@ Deep reference aligned with **OWASP ASVS**, **OWASP Top 10**, **OWASP LLM Top 10
 ## 1. Authentication, Session & Access Control (OWASP A01 / A07)
 
 - [ ] Every protected endpoint enforces authentication (`401`) before touching business logic.
-- [ ] Resource ownership / tenant ID is derived from the verified server session or token—never trusted from request body, query params, or headers.
+- [ ] Resource ownership / tenant ID is derived from the verified server session or token, never trusted from request body, query params, or headers.
 - [ ] Object-level authorization (IDOR/BOLA) is checked on every `GET`/`PATCH`/`DELETE` by ID (`403` on mismatch).
 - [ ] Session cookies use `HttpOnly`, `Secure` (in production), and `SameSite=Lax` (or `Strict`).
 - [ ] Passwords/tokens are compared with constant-time comparison (`hmac.compare_digest`) and hashed with Argon2id/bcrypt/scrypt.
 
 ## 2. Injection, SSRF & Input Validation (OWASP A03 / A10)
 
-- [ ] All SQL queries use parameterized bindings or ORM query builders—zero f-string/concatenated SQL.
+- [ ] All SQL queries use parameterized bindings or ORM query builders, with zero f-string/concatenated SQL.
 - [ ] File paths from user input are canonicalized and verified to stay within an allowed base directory (`Path.resolve().is_relative_to(base)`).
 - [ ] Outbound HTTP requests to user-supplied URLs enforce scheme (`https://` only) and block private/link-local IP ranges (`127.0.0.0/8`, `169.254.0.0/16`, `10.0.0.0/8`).
 - [ ] Subprocess calls avoid `shell=True` and pass argument lists.
@@ -36,4 +36,4 @@ Deep reference aligned with **OWASP ASVS**, **OWASP Top 10**, **OWASP LLM Top 10
 
 - [ ] Lockfiles (`uv.lock`, `package-lock.json`) are committed and scanned for known CVEs.
 - [ ] Symmetric encryption uses AEAD (`AES-GCM` / `ChaCha20-Poly1305`); legacy hashes (`MD5`, `SHA1`) are not used for security.
-- [ ] Production error handlers return generic error messages and correlation IDs—never stack traces, SQL errors, or internal paths.
+- [ ] Production error handlers return generic error messages and correlation IDs, never stack traces, SQL errors, or internal paths.

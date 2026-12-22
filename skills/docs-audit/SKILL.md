@@ -44,7 +44,7 @@ Consult [references/checklist.md](./references/checklist.md) and verify:
 
 Group findings by **Critical**, **High**, **Medium**, **Low** with exact `file://` line links and impact.
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ---
 

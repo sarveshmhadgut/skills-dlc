@@ -8,7 +8,7 @@ description: >-
 
 # Prompt Sandboxing & GenAI Security Guide
 
-A comprehensive security manual for safeguarding LLM-powered applications, autonomous agents, and RAG pipelines against adversarial inputs and unintended model behaviors.
+Security manual for safeguarding LLM-powered applications, autonomous agents, and RAG pipelines against adversarial inputs and unintended model behaviors.
 
 ## When to Use
 

@@ -28,7 +28,7 @@ plugins/<plugin_name>/
 
 ## Manifest (`plugin.json`)
 
-The `plugin.json` file serves as the marker declaring the directory as a plugin.
+The `plugin.json` file is the marker declaring the directory as a plugin.
 
 ```json
 {

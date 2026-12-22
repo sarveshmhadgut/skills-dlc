@@ -46,7 +46,7 @@ If a change breaks existing APIs or behavior, add `!` after the type/scope and i
 2. **Use action verbs**: Start with `"add"`, `"fix"`, or `"remove"` (not `"added"` or `"fixes"`). Think: *"If applied, this commit will `<subject>`."*
 3. **Lowercase, no period**: Start the summary in lowercase after `<type>:` and skip the trailing period.
 4. **Leave a blank line** between the subject and the body.
-5. **Wrap body lines at 72 characters**: Explain **what** changed and **why**—the diff already shows how.
+5. **Wrap body lines at 72 characters**: Explain **what** changed and **why**. The diff already shows how.
 6. **Keep commits focused**: One topic per commit; don't mix unrelated cleanups with bug fixes.
 
 ## Issue Links & Credits
@@ -57,6 +57,15 @@ Add trailers at the bottom after a blank line:
 - **Credit co-authors**: `Co-authored-by: Name <email@example.com>`
 - **Sign-off**: `Signed-off-by: Name <email@example.com>`
 
+## Branching & Merge Policy
+
+- **Trunk-based flow**: Keep `main` always green and releasable. Branch off `main` for every change and delete merged branches promptly.
+- **Branch naming**: Use `<type>/<short-kebab-slug>` matching commit types (for example, `feat/prompt-audit`, `fix/symlink-stat`, `docs/constraints`).
+- **PR size target**: Aim for ~300 changed lines or fewer per PR. Split larger efforts (~1,000+ lines) into reviewable vertical slices.
+- **Squash vs. rebase**:
+  - **Squash-merge** feature/fix branches into `main` so each PR becomes one Conventional Commit on history.
+  - **Rebase** your branch onto `main` locally only before merge to resolve conflicts cleanly; never force-push shared branches.
+
 ## Pre-Commit Workflow
 
 1. Check what's changed first (`git status` and `git diff --staged`).
@@ -65,8 +74,8 @@ Add trailers at the bottom after a blank line:
 4. Show each drafted commit as a ready-to-run `git commit` command (e.g., `git commit -m "<subject>" -m "<body>"`, prefixed with `git add <paths> &&` if files are unstaged). See [examples.md](./references/examples.md) for multi-line or breaking-change examples.
 5. Confirm with the user before running `git commit` or `git push`.
 
-## Quick Checklist
+## Verification
 
 - Subject is ≤ 50 chars (72 max), uses a valid `<type>`, action verb, and no trailing `.`.
 - Body is wrapped at ≤ 72 chars with a blank line after the subject.
-- Only intended, secret-free files are staged (`git diff --staged --stat`).
+- Only intended, secret-free files are staged (`git status` and `git diff --staged --stat`).

@@ -25,10 +25,11 @@ Operational specification for resilient, stateful, and observable LangGraph work
 - **Workflow Factory**: Centralize assembly and compilation in `get_workflow(checkpointer=..., store=...) -> CompiledStateGraph` inside `src/core/graph.py`.
 - **Typed State & Reducers**: Define `TypedDict` schemas with `Annotated[list[BaseMessage], add_messages]` and `NotRequired[...]` fields.
 - **Defensive Access & Pruning**: Always use `state.get(key, default)` instead of `state[key]`, and prune absorbed history with `RemoveMessage(id=msg.id)` rather than out-of-band slicing.
+- **Explicit Node & Route Naming**: Name multi-way router nodes `query_routing_node`, multi-source generation nodes `grounded_generation_node`, and use explicit conditional edge labels (`"local_rag"`, `"web_search"`, `"direct_generation"`, `"end_workflow"`), banning vague labels (`"skip"`, `"rag"`, `"web"`, `"direct"`).
 
 ## 2. Single-Pass Batch Evaluation ($O(1)$) & Query Formulation
 
-- **Single-Pass Grading**: Package retrieved chunks into one numbered `<retrieved_documents>` XML payload and grade them in a single structured Pydantic call (`EvaluationSchema`)—avoiding $O(N)$ per-chunk loops.
+- **Single-Pass Grading**: Package retrieved chunks into one numbered `<retrieved_documents>` XML payload and grade them in a single structured Pydantic call (`EvaluationSchema`), avoiding $O(N)$ per-chunk loops.
 - **Semantic Dense Queries (Vector Store)**: 1–2 dense declarative sentences preserving domain terms and stripping conversational filler.
 - **Lexical Queries (Web Search)**: Strictly 3–6 high-intent keywords stripped of punctuation and stop words for BM25 engines.
 - **Context Refinement (`RefinementSchema`)**: Distill only query-critical facts and strip boilerplate before generation.

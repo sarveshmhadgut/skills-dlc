@@ -1,6 +1,6 @@
 # skills-dlc
 
-My personal collection of 43 agent skills (plus a few kanged & adapted from industry developers), kept in an Obsidian vault and symlinked for global discovery across any AI coding agent (Antigravity, Gemini CLI, Claude Code, Cursor, etc.).
+A collection of 44 agent skills maintained in an Obsidian vault and symlinked for discovery across AI coding agents (Antigravity, Gemini CLI, Claude Code, Cursor, and others).
 
 ## Quick Start
 
@@ -34,33 +34,33 @@ npx skills@latest add sarveshmhadgut/skills-dlc
 
 ## How It Works
 
-- **Single Source of Truth**: All 43 `SKILL.md` packages live in `skills/` and symlink into your agent's global discovery root via `sync_skills.sh`.
+- **Single Source of Truth**: All 44 `SKILL.md` packages live in `skills/` and symlink into your agent's global discovery root via `sync_skills.sh`.
 - **On-Demand Loading**: Agents index compact YAML frontmatter at startup and read full `SKILL.md` instructions only when a skill is activated.
-- **Automated Catalog Alignment**: `.github/scripts/check_catalog.py` enforces 1:1 parity across `skills/`, `Catalog/`, `Skills Architecture.canvas`, `Welcome.md`, and `skills/README.md`.
+- **Automated Catalog Alignment**: `.github/scripts/check_catalog.py` enforces 1:1 parity across `skills/`, `Catalog/`, `Skills Architecture.canvas`, `Welcome.md`, `skills/README.md`, and `README.md`.
 - **Four-Pillar Skill Auditing**: `skills/skill-audit/scripts/audit_skills.py` validates metadata, progressive disclosure budgets, security posture, and symlink alignment.
 
 ## Available Skills
 
-All 43 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md), spanning:
+All 44 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md) across five areas:
 
 - **Code Quality and Architecture**: `architect`, `coding-standards`, `domain-modeling`, `improve-codebase-architecture`, `ruff-conventions`, `tdd`
-- **Audits and Reviews**: `api-contract-audit`, `audit-codebase`, `blast-radius`, `cicd-audit`, `code-review`, `docs-audit`, `perf-load-audit`, `py-audit`, `security-privacy-audit`, `sre-observability-audit`, `tests-audit`, `ui-audit`
+- **Audits and Reviews**: `api-contract-audit`, `audit-codebase`, `blast-radius`, `cicd-audit`, `code-review`, `docs-audit`, `perf-load-audit`, `prompt-audit`, `py-audit`, `security-privacy-audit`, `sre-observability-audit`, `tests-audit`, `ui-audit`
 - **GenAI and UI**: `frosty-dots-ui`, `catppuccin-noir-colors`, `langgraph-agentic-patterns`, `prompt-sandboxing-security`, `streamlit-genai-interfaces`
 - **DevOps, Git, and Tooling**: `container-hardening`, `docker-image-creation`, `fastapi-session-auth`, `generate-run-tests`, `git-commit-standards`, `managing-python-dependencies`, `pr`, `release-engineering-ci`
-- **Workflows and Meta**: `accidental-data-loss-prevention`, `agy-customizations`, `figure-it-out`, `handoff`, `macos-app-uninstallation`, `readme-standards`, `sharpen`, `skill-audit`, `skill-repair`, `to-spec`, `unslop`
+- **Workflows and Meta**: `accidental-data-loss-prevention`, `agy-customizations`, `ask-before-acting`, `figure-it-out`, `handoff`, `macos-app-uninstallation`, `readme-standards`, `sharpen`, `skill-audit`, `skill-repair`, `to-spec`, `unslop`
 
 ## Repository Structure
 
 ```text
 skills-dlc/
-├── skills/                         # Canonical SKILL.md packages (43 skills)
+├── skills/                         # Canonical SKILL.md packages (44 skills)
 │   ├── sync_skills.sh              # Symlink synchronizer to global skills root
 │   └── README.md                   # Full skills catalog and authoring spec
 ├── Catalog/                        # Obsidian catalog notes with SKILL.md embeds
 ├── Templates/
 │   └── New Skill Template.md       # Authoring template for new skills
 ├── .github/
-│   ├── scripts/check_catalog.py    # 5-surface catalog alignment check
+│   ├── scripts/check_catalog.py    # 6-surface catalog alignment check
 │   └── workflows/validate.yml      # CI validation workflow
 ├── Welcome.md                      # Obsidian Map of Content (MOC)
 ├── Skills Architecture.canvas      # Visual domain map of all skills

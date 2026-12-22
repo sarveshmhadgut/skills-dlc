@@ -8,7 +8,7 @@ description: >-
 
 # Ruff Conventions & Standards Guide
 
-A comprehensive manual for configuring, enforcing, and automating Python code quality, formatting, and import organization using Ruff.
+Manual for configuring, enforcing, and automating Python code quality, formatting, and import organization using Ruff.
 
 ## When to Use
 
@@ -20,7 +20,7 @@ A comprehensive manual for configuring, enforcing, and automating Python code qu
 
 ## 1. Core Philosophy: The Unified Toolchain
 
-Ruff replaces Black, Flake8, isort, and pyupgrade with a single Rust-powered engine that runs 10–100x faster than legacy Python linters. Modern engineering workflows mandate Ruff to eliminate tool fragmentation and ensure deterministic formatting across local development and CI.
+Ruff replaces Black, Flake8, isort, and pyupgrade with a single Rust-powered engine that runs 10–100x faster than legacy Python linters. Use Ruff as the single formatter and linter so local runs and CI stay consistent.
 
 ---
 

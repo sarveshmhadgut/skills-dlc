@@ -19,8 +19,8 @@ that declares them, falling back to the project root when nothing exists there.
 
 ## Configuration Schema
 
-Both configuration files share the same schema, allowing you to declare path
-entries and inherit from other configurations.
+Both configuration files share the same schema to declare path entries and
+inherit from other configurations.
 
 ```json
 {

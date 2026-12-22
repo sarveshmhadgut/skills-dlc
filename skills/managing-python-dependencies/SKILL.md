@@ -51,7 +51,7 @@ metadata:
 
 Only run dependency manager detection when a package actually needs to be
 installed (e.g., on `ModuleNotFoundError` / `ImportError` or when setting up a
-missing local project environment)—never as an upfront pre-flight check before
+missing local project environment), never as an upfront pre-flight check before
 creating or running a notebook. Before installing ANY Python package, check the
 workspace for these files **in priority order**:
 
@@ -106,3 +106,9 @@ python3 -m venv .venv
 
 - **NEVER** run `pip install` globally
 - **NEVER** override an existing dependency manager with a different one
+
+## Verification
+
+- Confirm the active environment resolves inside the project (`.venv/bin/python --version` or `uv run python --version`).
+- Confirm lockfile or manifest parity (`uv lock --check` for `uv`, or updated `requirements.txt` for `venv + pip`).
+- Confirm zero global `pip install` commands were run.

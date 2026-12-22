@@ -38,7 +38,7 @@ This directory is the **single source of truth** for custom agent skills used ac
 
 1. **Single Source of Truth**: Eliminates drift between individual repositories or configuration folders.
 2. **Version Control Ready**: Allows tracking, history, branching, and team sharing via standard Git workflows.
-3. **Seamless Discovery**: Coding agents automatically discover skills linked into their global skills root (e.g., `~/.gemini/config/skills/`) without needing manual project-by-project setup.
+3. **Automatic Discovery**: Coding agents discover skills linked into their global skills root (e.g., `~/.gemini/config/skills/`) without manual project-by-project setup.
 4. **Progressive Disclosure**: Skills inject only compact metadata into the agent's context window until explicitly activated, keeping conversations fast and token-efficient.
 
 ---
@@ -52,8 +52,6 @@ This directory is the **single source of truth** for custom agent skills used ac
 | **`api-contract-audit`** | [`api-contract-audit/`](./api-contract-audit/) | Read-only FastAPI/REST contract audit (OpenAPI completeness, Pydantic bounds, error envelopes, versioning, idempotency). |
 | **`architect`** | [`architect/`](./architect/) | Sketch types, signatures, and module boundaries before coding to keep state single-owned. |
 | **`ask-before-acting`** | [`ask-before-acting/`](./ask-before-acting/) | Guidelines for `ask_question` plain-language options, plan-first ordering, 1-to-1 parity, multi-select checkboxes, and manual-command options. |
-
-> **Testing:** Place per-skill tests and behavioral harnesses in `skills/<skill-name>/scripts/test_*.py`; `run_fixes.sh` discovers and runs them via `uvx pytest`.
 | **`audit-codebase`** | [`audit-codebase/`](./audit-codebase/) | Read-only codebase meta-audit that fingerprints the repo, runs relevant domain audits, and consolidates findings. |
 | **`blast-radius`** | [`blast-radius/`](./blast-radius/) | Impact-radius analysis beyond grep, proving safety facts by running real code before shipping. |
 | **`catppuccin-noir-colors`** | [`catppuccin-noir-colors/`](./catppuccin-noir-colors/) | Catppuccin Noir color system, semantic palette, alpha variants, and CSS/JSON token library. |
@@ -67,6 +65,7 @@ This directory is the **single source of truth** for custom agent skills used ac
 | **`fastapi-session-auth`** | [`fastapi-session-auth/`](./fastapi-session-auth/) | Zero-dependency HMAC-SHA256 session auth, HttpOnly cookies, SQLite tenant isolation, and 401/403/422 security testing. |
 | **`figure-it-out`** | [`figure-it-out/`](./figure-it-out/) | Auditable, hypothesis-driven playbook for complex or unmapped multi-part work. |
 | **`frosty-dots-ui`** | [`frosty-dots-ui/`](./frosty-dots-ui/) | Dark frosted-glass and halftone-dot UI design system with oklab tokens, WebGL2 halftone shaders, and strict MWG + CSP compliance. |
+| **`generate-run-tests`** | [`generate-run-tests/`](./generate-run-tests/) | Generates standardized `run_tests.sh` runners (`--fix`, `--no-sync`, Ruff, Mypy, `compileall`, offline Pytest). |
 | **`git-commit-standards`** | [`git-commit-standards/`](./git-commit-standards/) | Conventional Commits 1.0.0, 50/72 formatting rule, imperative mood, GitHub issue trailers, and pre-commit safety checks. |
 | **`handoff`** | [`handoff/`](./handoff/) | Compacts session state into a secret-redacted handoff document for a fresh agent. |
 | **`improve-codebase-architecture`** | [`improve-codebase-architecture/`](./improve-codebase-architecture/) | Scans codebases for deepening opportunities to turn shallow modules into deep ones. |
@@ -75,15 +74,15 @@ This directory is the **single source of truth** for custom agent skills used ac
 | **`managing-python-dependencies`** | [`managing-python-dependencies/`](./managing-python-dependencies/) | Dependency management using uv/uv.lock, virtual environment resolution, and strict prohibition on bare `pip install`. |
 | **`perf-load-audit`** | [`perf-load-audit/`](./perf-load-audit/) | Read-only performance and load-readiness audit (sync-in-async blocking, concurrency caps, payload bounds, lazy singletons). |
 | **`pr`** | [`pr/`](./pr/) | Concise, evidence-backed PR descriptions with Summary visuals and Merge Danger assessment. |
+| **`prompt-audit`** | [`prompt-audit/`](./prompt-audit/) | Read-only audit of LLM prompts (OWASP LLM01/LLM06, output contracts, variable parity, token hygiene). |
 | **`prompt-sandboxing-security`** | [`prompt-sandboxing-security/`](./prompt-sandboxing-security/) | OWASP LLM Top 10 defenses, strict XML delimiters, instruction-data separation directives, Pydantic output schemas, and slug sanitization. |
 | **`py-audit`** | [`py-audit/`](./py-audit/) | Read-only 5-phase Python, FastAPI, and GenAI/LangGraph codebase audit (toolchain gates, AST sweep, OWASP, architecture). |
 | **`readme-standards`** | [`readme-standards/`](./readme-standards/) | High-impact technical READMEs, active system hooks, side-by-side failure mode tables, dual Mermaid dark palettes, and markdownlint compliance. |
 | **`release-engineering-ci`** | [`release-engineering-ci/`](./release-engineering-ci/) | Modern CI/CD pipelines, `actions/setup-python` + `setup-uv` caching, granular quality gates, mock credentials isolation, and CodeQL SAST. |
 | **`ruff-conventions`** | [`ruff-conventions/`](./ruff-conventions/) | Ruff `E-W-F-I-UP` rule suite, zero tolerance on dead code (`F401`, `F841`), and 5-tier isort import sorting hierarchy. |
-| **`generate-run-tests`** | [`generate-run-tests/`](./generate-run-tests/) | Generates standardized `run_tests.sh` runners (`--fix`, `--no-sync`, Ruff, Mypy, `compileall`, offline Pytest). |
-| **`security-privacy-audit`** | [`security-privacy-audit/`](./security-privacy-audit/) | Industry-standard security and data-privacy audits (OWASP Top 10/ASVS, OWASP LLM Top 10, GDPR/CCPA privacy-by-design, secret hygiene). |
+| **`security-privacy-audit`** | [`security-privacy-audit/`](./security-privacy-audit/) | Security and data-privacy audits (OWASP Top 10/ASVS, OWASP LLM Top 10, GDPR/CCPA privacy-by-design, secret hygiene). |
 | **`sharpen`** | [`sharpen/`](./sharpen/) | Deepens vague tasks with expert methods, rawer inputs, and external verification criteria. |
-| **`skill-audit`** | [`skill-audit/`](./skill-audit/) | Industry-standard 4-pillar audit of `SKILL.md` metadata, progressive disclosure, security posture, and catalog/symlink alignment. |
+| **`skill-audit`** | [`skill-audit/`](./skill-audit/) | 4-pillar audit of `SKILL.md` metadata, progressive disclosure, security posture, and catalog/symlink alignment. |
 | **`skill-repair`** | [`skill-repair/`](./skill-repair/) | Fixes and re-installs broken agent skills by repairing source files and updating `manifest.json`. |
 | **`sre-observability-audit`** | [`sre-observability-audit/`](./sre-observability-audit/) | Read-only SRE and observability audit (Prometheus/OTel cardinality, probes, lifespan shutdown, sanitized logs, Grafana parity). |
 | **`streamlit-genai-interfaces`** | [`streamlit-genai-interfaces/`](./streamlit-genai-interfaces/) | Reactive Streamlit chat UIs, smooth token streaming (`st.write_stream`), flicker-free CSS injection, and interactive HITL approval dialogs. |
@@ -92,6 +91,8 @@ This directory is the **single source of truth** for custom agent skills used ac
 | **`to-spec`** | [`to-spec/`](./to-spec/) | Synthesizes conversation context and codebase state into a structured feature spec with test seams. |
 | **`ui-audit`** | [`ui-audit/`](./ui-audit/) | Production UI functionality & visual polish audit (flows, WCAG 2.2 AA, CWV, CSP, `4px`/`8px` alignment, sizing, and typography). |
 | **`unslop`** | [`unslop/`](./unslop/) | Removes AI writing tells, filler phrases, and inflated prose while preserving technical meaning. |
+
+> **Testing:** Place per-skill tests and behavioral harnesses in `skills/<skill-name>/scripts/test_*.py`; `run_fixes.sh` discovers and runs them via `uvx pytest`.
 
 ---
 

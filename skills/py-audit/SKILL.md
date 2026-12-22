@@ -53,6 +53,7 @@ Checks for:
 - **Package `__init__.py` Hygiene**: Verify `src/__init__.py` and `src/*/__init__.py` have a module docstring, clean public API exports (only public symbols, not internal clutter), and sorted `__all__: list[str]`. Keep `app/__init__.py` and any subpackage with import-time side effects (eager network/NLTK/app initialization) limited to a docstring and `__all__` without eager side-effecting imports.
 - Legacy `typing.List`/`Dict`/`Optional`/`Union` imports
 - Direct `import logging` instead of project logger (`src.logger`)
+- Abbreviated variable names (`meta`, `idx`, `err`, `chroma_err`, `doc`, `resp`, `cfg`) and vague `Literal[...]` or LangGraph route labels (`"skip"`, `"rag"`, `"web"`, `"direct"`)
 - Dangerous sinks (`eval`, `exec`, `pickle.loads`, `yaml.load` without `SafeLoader`, `subprocess.*(..., shell=True)`)
 
 ### Phase 3: Security & OWASP Audit
@@ -80,7 +81,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of passing gates and verified invariants
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ---
 

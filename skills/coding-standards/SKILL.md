@@ -58,7 +58,8 @@ Always use `uv` and `uvx` for package execution, dependency syncing, formatting,
   - Unused imports (`F401`) and unused variables (`F841`) are strictly prohibited and never silenced.
 - **Variable & Symbol Naming (PEP 8 / `pep8-naming`)**:
   - `snake_case` for local variables, parameters, functions, and modules; `UPPER_SNAKE_CASE` for module-level constants; `PascalCase` for classes and `TypeVar`s.
-  - **Full Descriptive Names**: Always use full, unambiguous words (`document`, `response`, `message`, `config`, `directory`, `timestamp`) instead of short abbreviations (`doc`, `resp`, `msg`, `cfg`, `dir`, `ts`).
+  - **Full Descriptive Names**: Always use full, unambiguous words (`document`, `metadata`, `response`, `message`, `config`, `directory`, `timestamp`, `error`, `chroma_error`, `index`) instead of short abbreviations (`doc`, `meta`, `resp`, `msg`, `cfg`, `dir`, `ts`, `err`, `chroma_err`, `idx`).
+  - **Explicit `Literal[...]` & Route Labels**: Use explicit, non-vague `Literal[...]` and enum/route labels (e.g., `"local_rag"`, `"web_search"`, `"direct_generation"`, `"end_workflow"`) instead of vague shorthand (`"rag"`, `"web"`, `"direct"`, `"skip"`).
   - Prefix internal/private helpers with a single leading underscore (`_helper`), intentional unused bindings with `_` (e.g., `_unused`), and never shadow Python builtins (`id`, `type`, `list`, `dict`, `input`).
 - **Parenthesized Exception Syntax**:
   - Catching multiple exceptions must always use a parenthesized tuple: `except (ValueError, KeyError) as e:`.
@@ -149,6 +150,15 @@ if str(ROOT) not in sys.path:
 
 Every module, class, and public function must feature a Google-style docstring specifying **Summary**, **Args**, **Returns**, and **Raises**.
 
+### Source-Grounded API Lookup
+
+Before calling an unfamiliar, fast-moving, or third-party API, verify against the exact installed version rather than training memory:
+
+1. **Check the pinned version**: Read the lockfile or manifest (`uv.lock`, `pyproject.toml`, `package-lock.json`, `go.mod`) first.
+2. **Inspect authoritative source**: Read installed package signatures/source (e.g., `python -c "import inspect, pkg; ..."`) or version-pinned official documentation.
+3. **Cite version and source**: Note the verified package version and doc/file path when choosing non-obvious flags, defaults, or deprecation replacements.
+4. **Probe when ambiguous**: Run a minimal read-only snippet against the real library when docs disagree or omit edge-case behavior; never invent parameters or rely on deprecated aliases.
+
 ### Documentation & Markdown Hygiene (`markdownlint` v0.41.1)
 
 All markdown files (`README.md`, `AGENTS.md`, `SKILL.md`, `references/*.md`) must strictly adhere to the `DavidAnson/markdownlint` v0.41.1 specification:
@@ -204,7 +214,8 @@ All markdown files (`README.md`, `AGENTS.md`, `SKILL.md`, `references/*.md`) mus
 
 ## 6.5 Naming Convention
 
-- Always use full descriptive variable names (no abbreviations like `doc`, `docs`, `metas`, `idx`, `ch`, `cfg`, `res`). Use `document`, `documents`, `metadatas`, `index`, `character`, `config`, `result`.
+- Always use full descriptive variable names (no abbreviations like `doc`, `docs`, `meta`, `metas`, `idx`, `ch`, `cfg`, `res`, `err`, `chroma_err`). Use `document`, `documents`, `metadata`, `metadatas`, `index`, `character`, `config`, `result`, `error`, `chroma_error`.
+- Use explicit `Literal[...]` and enum/route labels (`"local_rag"`, `"web_search"`, `"direct_generation"`, `"end_workflow"`) rather than vague labels (`"rag"`, `"web"`, `"direct"`, `"skip"`).
 
 ---
 
@@ -215,3 +226,4 @@ All markdown files (`README.md`, `AGENTS.md`, `SKILL.md`, `references/*.md`) mus
 - [ ] `uv run --no-sync pytest` passes for all relevant tests
 - [ ] Package-root imports (`from src.*`) used with no relative imports
 - [ ] Untrusted LLM inputs wrapped in explicit XML delimiters with data/instruction separation
+- [ ] Unfamiliar or third-party API calls verified against lockfile-pinned version source or official docs

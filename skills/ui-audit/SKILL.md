@@ -1,9 +1,8 @@
 ---
 name: ui-audit
 description: >-
-  Audits web and app UI flows, WCAG 2.2 AA accessibility, Core Web Vitals,
-  responsive layouts, error/empty/loading states, CSP, grid alignment, and
-  typography. Use when reviewing or refining frontend UI before release.
+  Audits web UI flows, WCAG 2.2 AA accessibility, Core Web Vitals, responsive
+  layouts, UI states, CSP, and visual polish. Use when auditing frontend UI.
 ---
 
 # UI Functionality & Visual Production Audit
@@ -39,19 +38,20 @@ Verify every view handles all five UI states cleanly:
 
 ### 3. Accessibility (WCAG 2.2 AA), Performance & Security
 
-Consult [the detailed UI audit checklist](./references/ui-checklist.md) and verify:
+Automated tools (`axe-core`, Lighthouse) are **smoke tests**, not proof of conformance. Consult [the detailed UI audit checklist](./references/ui-checklist.md) and verify:
 
-1. **Keyboard & Screen Reader**: Full `Tab`/`Shift+Tab`/`Enter`/`Esc` flow, visible `:focus-visible` rings, semantic landmarks, and `aria-*` labels/live regions.
-2. **Core Web Vitals**: `LCP ≤ 2.5s`, `INP ≤ 200ms`, `CLS ≤ 0.1` (run Lighthouse or Playwright performance checks where available).
-3. **Responsive & Contrast**: Zero horizontal overflow from `375px` mobile to `1440px+` desktop; `≥ 4.5:1` text contrast (`≥ 3:1` large text/UI icons).
-4. **Client Security**: No unsanitized `innerHTML` / `dangerouslySetInnerHTML`, strict CSP compatibility, and no secrets/PII exposed in `localStorage` or DOM attributes.
+1. **Keyboard & Screen Reader**: Full `Tab`/`Shift+Tab`/`Enter`/`Space`/`Esc`/Arrow flow, visible `:focus-visible` rings, semantic landmarks, and `aria-*` labels/live regions. Manually test heading order, landmark/link rotors, form errors, and dynamic updates with a named browser + AT pair (or mark as `manual` / untested; never claim verified).
+2. **Visual & Motion Accessibility**: `200%` zoom with zero content loss, forced-colors / high-contrast mode, and `prefers-reduced-motion` support.
+3. **Core Web Vitals**: `LCP ≤ 2.5s`, `INP ≤ 200ms`, `CLS ≤ 0.1` (run Lighthouse or Playwright performance checks where available).
+4. **Responsive & Contrast**: Zero horizontal overflow from `375px` mobile to `1440px+` desktop; `≥ 4.5:1` text contrast (`≥ 3:1` large text/UI icons).
+5. **Client Security**: No unsanitized `innerHTML` / `dangerouslySetInnerHTML`, strict CSP compatibility, and no secrets/PII exposed in `localStorage` or DOM attributes.
 
 ### 4. Visual Alignment, Sizing & Aesthetic Polish
 
 Consult [the visual design rubric](./references/visual-rubric.md) and verify:
 
 1. **Grid, Alignment & Spacing Rhythm**: Spacing snaps to a `4px`/`8px` scale (no magic numbers like `13px`/`19px`); sibling cards share equal heights, gutters, and vertical/horizontal rails; icons align optically with labels.
-2. **Sizing, Proportions & Hit Targets**: Primary touch targets `≥ 44×44px` (`≥ 24×24px` compact desktop); body prose stays within `60–75ch`; paired inputs/buttons share identical heights; media preserves aspect ratio.
+2. **Sizing, Proportions & Hit Targets**: Touch targets satisfy WCAG 2.2 AA SC 2.5.8 (`≥ 24×24px` size-or-spacing, or normative exception); `≥ 44×44px` is the enhanced AAA target (SC 2.5.5). Body prose stays within `60–75ch`; paired inputs/buttons share identical heights; media preserves aspect ratio.
 3. **Typography & Hierarchy**: Clear modular scale, role-appropriate line-height (`1.1–1.25` headings, `1.45–1.6` body), `font-variant-numeric: tabular-nums` on metrics/tables, and intentional overflow (`truncate` / `line-clamp`).
 4. **Surfaces, Radii & Restraint**: Concentric radii (`R_outer = R_inner + padding`), restrained elevation/borders, and one clear primary CTA per viewport.
 
@@ -64,11 +64,12 @@ Report every finding with exact `file:line` (or route/selector), viewport, and a
 - **Medium**: Missing loading/empty state, `CLS > 0.1` / `INP > 200ms`, magic-number spacing, missing `tabular-nums`, or mismatched nested radii.
 - **Low**: Minor optical centering or subtle whitespace refinements.
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ## Verification
 
 - [ ] Primary interactive flows and visual layout verified at `375px`, `768px`, and `1440px`
 - [ ] Zero uncaught console errors, failed API calls, clipped text, or horizontal overflow
-- [ ] Keyboard-only navigation (`Tab` / `Enter` / `Esc`), `4px`/`8px` spacing, and `≥ 44×44px` touch targets verified
+- [ ] Keyboard-only navigation (`Tab` / `Enter` / `Space` / `Esc`), `4px`/`8px` spacing, and WCAG 2.2 AA touch targets (`≥ 24×24px` size-or-spacing; `44×44px` AAA) verified
+- [ ] Screen-reader flow, `200%` zoom, forced-colors, and `prefers-reduced-motion` verified (or explicitly marked `manual` / untested)
 - [ ] Accessibility (`axe` / Lighthouse) and unit/E2E UI tests pass after final edits

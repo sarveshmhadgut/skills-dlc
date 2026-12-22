@@ -323,7 +323,7 @@ runs.
             collapsible "System Message" row, and the model sees only the
             `systemMessage` text (leave it `""` to send the model nothing).
     * `{"userMessage": "..."}` (plain string)
-    * `{"ephemeralMessage": "..."}` *(deprecated — use `systemMessage`
+    * `{"ephemeralMessage": "..."}` *(deprecated; use `systemMessage`
             instead; converted to a hidden system message)*
     * `{"errorMessage": {"userMessage": "..."}}` (shows an error message
             to the user without sending it to the model. Marks the turn as

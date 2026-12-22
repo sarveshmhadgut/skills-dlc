@@ -29,7 +29,7 @@ Deep reference aligned with **WCAG 2.2 AA**, **Core Web Vitals**, **OWASP Client
 ## 4. Responsive & Cross-Viewport Resilience
 
 - [ ] Tested at `375×812` (mobile), `768×1024` (tablet), and `1440×900` (desktop) with zero unintended horizontal scroll (`scrollWidth <= innerWidth`).
-- [ ] Touch targets are at least `24×24px` (WCAG 2.2) — `44×44px` recommended on mobile.
+- [ ] Touch targets are at least `24×24px` (WCAG 2.2), with `44×44px` recommended on mobile.
 - [ ] Long user-generated strings wrap or truncate cleanly (`overflow-wrap: anywhere` / `text-overflow: ellipsis`) without breaking cards or tables.
 
 ## 5. Client-Side Security & Privacy

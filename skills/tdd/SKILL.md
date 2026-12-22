@@ -1,31 +1,59 @@
 ---
 name: tdd
 description: >-
-  Test-driven bug-fix workflow with a focused failing regression test first. Use
-  when asked for TDD or regression tests.
+  Test-driven red-green-refactor workflow for features and failing-first
+  regression tests for bugs. Use when asked for TDD or regression tests.
 ---
 
-# TDD Bug Fix
+# Test-Driven Development
 
-When fixing a bug with a clear, cheap test path, make the broken behavior executable before changing production code: a focused regression test that fails before the fix and passes after it.
+When implementing logic or fixing a bug with a clear, cheap test path, make the expected behavior executable before changing production code: a focused test that fails before the change and passes after it.
 
-Do not force a test when it would require broad harness setup, brittle mocks, slow end-to-end infrastructure, or large unrelated fixture churn—use the closest useful verification instead.
+Do not force a test when it would require broad harness setup, brittle mocks, slow end-to-end infrastructure, or large unrelated fixture churn. Use the closest useful verification instead.
+
+## Discover the Stack First
+
+Before writing the first test, confirm how the repository runs a single focused test and the full suite (`pyproject.toml`, `package.json`, `Makefile`, CI workflows, checked-in wrappers). Never assume a default runner command.
 
 ## Workflow
 
-1. **Understand the bug**: Identify intended behavior, current behavior, affected path, and smallest reproduction.
+1. **Understand the behavior**: Identify intended behavior, current behavior, affected path, and smallest reproduction or acceptance case.
 2. **Choose the narrowest executable check**: Prefer the closest existing unit, component, or integration test (search `tests/` recursively, as suites may mirror `src/` and `app/` in subdirectories like `tests/core/`, `tests/utils/`, `tests/app/`).
-3. **Write the failing test first**: Encode intended behavior, not current implementation details.
-4. **Run the new test before fixing**: Confirm it fails for the intended reason.
-5. **Fix the bug**: Make the smallest production change that satisfies intended behavior while preserving nearby contracts.
-6. **Rerun the regression test**: Confirm the test now passes alongside nearby tests.
+3. **RED: Write the failing test first**: Encode intended external behavior, not current implementation details.
+4. **Confirm it fails**: Run the new test before editing production code and verify it fails for the intended reason.
+5. **GREEN: Make the smallest change**: Satisfy intended behavior while preserving nearby contracts.
+6. **REFACTOR & rerun**: Clean up without changing behavior, then rerun the focused test and nearby suite (or full suite before handoff).
+
+## Test Design Principles
+
+- **Test sizes**: Keep most tests **Small** (single process, no I/O or network, milliseconds), fewer **Medium** (localhost DB/API, seconds), and only critical paths **Large** (E2E/external, minutes).
+- **State over interactions**: Assert on outcomes and return values, not internal call sequences.
+- **DAMP over DRY**: Prefer readable, self-contained tests over shared helpers that obscure what each test verifies.
+- **Double preference order**: `real implementation` → `fake` (in-memory) → `stub` (canned data) → `mock` (interaction). Use mocks only when real code is slow, non-deterministic, or has external side effects.
 
 ## Guardrails
 
 - Do not change tests merely to match a wrong implementation, and do not weaken existing assertions unless expected behavior changed.
 - Prefer no new test over a brittle mock-heavy test.
 
+## Debugging & Bisection (When Cause Is Unknown)
+
+When a bug's root cause is unclear, stop patching guesses and isolate it systematically before entering `RED -> GREEN`:
+
+1. **Stop the line & reproduce**: Freeze unrelated edits. Capture the exact command, input, error text, and smallest failing reproduction.
+2. **Trace non-reproducible bugs via a matrix**: Vary one axis at a time and record outcomes: environment/runtime version, input/data shape, timing/clock/timezone, leftover state/caches, and concurrency/ordering.
+3. **Bisect regressions**: When a working commit is known, automate narrowing with `git bisect`:
+
+   ```bash
+   git bisect start <bad-ref> <good-ref>
+   git bisect run <focused-test-command>
+   git bisect reset
+   ```
+
+4. **Check root cause, not symptoms**: Confirm why the defect happened at the owning layer, then turn the minimal reproduction into the failing `RED` regression test.
+
 ## Verification
 
 - [ ] Report the failing-before test/check and the exact failure it produced (or why it was impractical)
-- [ ] Report the passing-after test run and any nearby validation performed
+- [ ] Report the passing-after test run and any nearby/full-suite validation performed
+- [ ] For unknown-cause bugs, report the reproduction, root cause, and any bisect result before locking the regression test

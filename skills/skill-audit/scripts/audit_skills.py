@@ -406,7 +406,20 @@ def audit_directory_hygiene(repo_root: Path) -> list[Finding]:
     global_skills_dir = Path.home() / ".gemini" / "config" / "skills"
     if global_skills_dir.exists():
         for link in sorted(global_skills_dir.iterdir()):
-            if link.is_symlink() and not link.exists():
+            try:
+                is_dangling = link.is_symlink() and not link.exists()
+            except OSError:
+                findings.append(
+                    Finding(
+                        link.name,
+                        "info",
+                        "DR002",
+                        "Could not stat symlink in ~/.gemini/config/skills/ (permission denied or inaccessible).",
+                        str(link),
+                    )
+                )
+                continue
+            if is_dangling:
                 findings.append(
                     Finding(
                         link.name,

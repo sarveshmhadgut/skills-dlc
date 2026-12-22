@@ -8,7 +8,7 @@ description: >-
 
 # Streamlit GenAI & Agentic Interface Engineering
 
-A comprehensive operational guide for building production-grade, reactive, and visually refined Streamlit chat interfaces for GenAI and LangGraph workflows.
+Operational guide for building production-grade, reactive, and visually refined Streamlit chat interfaces for GenAI and LangGraph workflows.
 
 ## When to Use
 

@@ -8,7 +8,7 @@ description: >-
 
 # Session Handoff
 
-Write a concise handoff document summarizing the current session so a fresh agent can resume cleanly without re-discovering context. Save to `$TMPDIR` (falling back to `/tmp`) or the conversation's artifact directory—not inside the project repo.
+Write a concise handoff document summarizing the current session so a fresh agent can resume cleanly without re-discovering context. Save to `$TMPDIR` (falling back to `/tmp`) or the conversation's artifact directory, not inside the project repo.
 
 ## Required Structure
 
@@ -22,7 +22,16 @@ Write a concise handoff document summarizing the current session so a fresh agen
 
 - **Redact Secrets & PII**: Never include API keys, tokens, passwords, `.env` values, or personal data.
 
+## In-Session Context Packing
+
+When delegating a slice to a subagent or resetting focus mid-session, pack the smallest self-contained brief instead of dumping chat history:
+
+- **Include**: One-sentence goal, invariants/contract, exact `file:line` pointers, raw failing command/output, and the verification command that defines done.
+- **Exclude**: Full file copies the receiver can read directly, prior conversational back-and-forth, superseded attempts, and unverified guesses.
+- **Blind reviews**: For adversarial or independent checks, pass only the artifact and contract; strip caller reasoning and conclusions.
+
 ## Verification
 
 - [ ] Handoff is saved outside the project workspace with zero secrets or PII
 - [ ] References existing file paths, suggested skills, and concrete next steps
+- [ ] Delegated in-session briefs contain only goal, contract, `file:line` pointers, raw errors, and verification command (no bloated dumps)

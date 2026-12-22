@@ -8,7 +8,7 @@ description: >-
 
 # Production Container Hardening Guide
 
-A comprehensive specification for constructing lightweight, secure, and reproducible Docker containers for Python applications, GenAI services, and microservices.
+Specification for constructing lightweight, secure, and reproducible Docker containers for Python applications, GenAI services, and microservices.
 
 ## When to Use
 
@@ -38,7 +38,7 @@ Modern Python containerization leverages `uv` for sub-second dependency installa
 
 ### Cache Mounts
 
-Utilize BuildKit cache mounts (`--mount=type=cache,target=/root/.cache/uv`) so dependencies are cached between build runs without inflating layer sizes:
+Use BuildKit cache mounts (`--mount=type=cache,target=/root/.cache/uv`) so dependencies are cached between build runs without inflating layer sizes:
 
 ```dockerfile
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -47,7 +47,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 ### Virtualenv Isolation
 
-Install into a dedicated virtual environment (`/app/.venv`) in the builder stage, and copy only the virtual environment and explicit runtime directories (`src/`, `config/`, `pyproject.toml`, model artifacts) into the runtime stage — never `COPY --from=builder /app /app` after copying `/app/.venv`, which duplicates the `.venv` layer.
+Install into a dedicated virtual environment (`/app/.venv`) in the builder stage, and copy only the virtual environment and explicit runtime directories (`src/`, `config/`, `pyproject.toml`, model artifacts) into the runtime stage. Never `COPY --from=builder /app /app` after copying `/app/.venv`, which duplicates the `.venv` layer.
 
 ---
 

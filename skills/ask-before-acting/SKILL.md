@@ -9,13 +9,13 @@ description: >-
 # `ask_question` Usage Standards
 
 Follow this flow for every turn:
-`User Query -> AI Response (mandatory) -> Implementation Plan (optional: only when proposing changes)`.
+`User Query -> AI Response (mandatory) -> Implementation Plan (when proposing changes) -> ask_question (multi-select approval)`.
 
-Only invoke `ask_question` when the user explicitly invokes `/ask-before-acting` or when you need to clarify ambiguous choices, not automatically on every `Implementation Plan`.
+Invoke `ask_question` (`is_multi_select: true`) whenever proposing an `Implementation Plan`, presenting fixable audit findings, or clarifying ambiguous choices. Skip `ask_question` for pure Q&A, diagnostics without proposed edits, and trivial yes/no confirmations.
 
 ## Core rules
 
-1. **Explicit or Clarification-Only Invocation**: Only invoke `ask_question` (`is_multi_select: true`) when the user explicitly invokes `/ask-before-acting` or when clarifying ambiguous choices. Do not auto-invoke `ask_question` on every `Implementation Plan` before the AI response and plan are shown.
+1. **Plan-First Invocation**: Write the structured `Implementation Plan` prose first, then invoke `ask_question` (`is_multi_select: true`) at the end of the same turn before editing files. Never edit files before approval.
 2. **Layman Terms Over Jargon (What / Why / How)**: Write every question and option in everyday language so anyone immediately understands **what** changes, **why** it helps, and **how** it behaves.
    - **No Technical or Parenthetical Dumps**: Never put class/API names, parameter names, numeric constants, or parenthetical code lists (e.g. `(gaussianBlur + ...)`, `(bevelWidth 24.0, pow(t, 1.35))`) in option labels.
    - **Translate Concepts**: Turn UI framework jargon, system materials, and internal mechanics into everyday visual or behavioral descriptions.

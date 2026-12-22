@@ -33,8 +33,7 @@ single skill directory.
 
 ### 2. Qualitative 4-Pillar Review
 
-Inspect the flagged skills (and any newly added skills) against the four
-industry-standard pillars:
+Inspect the flagged skills (and any newly added skills) against four core pillars:
 
 1. **Metadata & Discoverability (Progressive Disclosure)**
    - `name` is lowercase, hyphen-separated, <= 64 chars, and matches the parent folder name.
@@ -77,7 +76,7 @@ by severity:
   verification gates, or catalog drift.
 - **Info**: Token-bloat opportunities, style/markdownlint improvements.
 
-Provide concrete remediation diffs for every `Critical` and `Warning` finding. If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+Provide concrete remediation diffs for every `Critical` and `Warning` finding. If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ## Verification
 

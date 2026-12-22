@@ -34,7 +34,7 @@ Before writing or rewriting `README.md`, gather ground-truth facts from:
 ## 1. Core Philosophy & Tone
 
 - **Active System Contrasting Hook**: Open with one strong sentence contrasting naive approaches against your intelligent, verified architecture.
-- **"What Makes It Interesting"**: 3–5 bullets highlighting reasoning, state persistence, fallback, refinement, or multi-stage orchestration.
+- **"What Makes It Interesting"**: 3–5 bullets covering reasoning, state persistence, fallback, refinement, or multi-stage orchestration.
 - **"The Problem: Why Architecture Matters"**: Pair standard failure modes (e.g., *Stateless Amnesia*, *Garbage In, Garbage Out*, *Context Window Bloat*, *Autonomous Liability*) against your architectural safeguards in a side-by-side table.
 - **Zero Internal Clutter**: Exclude debugging logs, rolling run catalogs, or internal test harness details from user-facing sections.
 

@@ -14,7 +14,7 @@ A boilerplate structure incorporating the architectural documentation standard, 
 [![Model](https://img.shields.io/badge/model-Gemini%203.8%20Flash-B5A3FF.svg?style=flat&logo=googlegemini&logoColor=white&labelColor=0B0B12)](https://aistudio.google.com/)
 [![Code Style: Ruff](https://img.shields.io/badge/code%20style-Ruff-FFE6B0.svg?style=flat&logo=ruff&logoColor=white&labelColor=0B0B12)](https://github.com/astral-sh/ruff)
 
-[Project Name] turns [naive standard approach] into a [self-reflective / verified / intelligent system]. Instead of relying on [simplistic loop or brittle method], it uses [core technology / agent framework] to orchestrate a smart workflow—combining [Capability 1], [Capability 2], and [Capability 3]—to deliver [primary project outcome].
+[Project Name] turns [naive standard approach] into a [self-reflective / verified / intelligent system]. Instead of relying on [simplistic loop or brittle method], it uses [core technology / agent framework] to orchestrate a smart workflow combining [Capability 1], [Capability 2], and [Capability 3] to deliver [primary project outcome].
 
 ## Table of Contents
 

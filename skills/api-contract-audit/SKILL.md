@@ -37,6 +37,7 @@ Inspect each route and its request/response models:
 2. **Input Bounds**: Check `Field(...)` constraints (`min_length`, `max_length`, `ge`, `le`, `pattern`, `max_items` / `MaxLen`) on strings, numbers, lists, and pagination parameters (`limit`, `offset`).
 3. **OpenAPI Metadata**: Verify `summary`, `description`, `tags`, and explicit `status_code` (e.g., `201 Created`, `202 Accepted`, `204 No Content`) are present for public endpoints.
 4. **No Internal Leaks**: Confirm response models exclude internal DB columns, secrets, stack traces, or raw exception strings.
+5. **Untrusted Third-Party Responses**: Verify external service responses are parsed and validated against explicit schemas before entering business logic, rendering, or LLM prompts.
 
 ### Phase 3: Error Responses & Envelope Consistency
 
@@ -51,7 +52,19 @@ Inspect exception handlers and route `responses={...}` declarations:
 Inspect URL prefixes, headers, and mutating endpoints:
 
 1. **API Versioning**: Verify consistent version prefixing (e.g., `/api/v1/...`) or explicit versioning strategy across all non-probe routes, with deprecation headers if legacy routes exist.
-2. **Idempotency & Safe Retries**: Check `POST`/`PUT`/`PATCH`/`DELETE` handlers for idempotency keys (`Idempotency-Key` or deterministic client IDs) on non-idempotent mutations (e.g., job creation, payments, message submission) and verify `GET`/`HEAD` routes remain side-effect-free.
+2. **Idempotency & Safe Retries**: Check `POST`/`PUT`/`PATCH`/`DELETE` handlers for idempotency keys (`Idempotency-Key` or deterministic client IDs) on non-idempotent mutations (e.g., job creation, payments, message submission) and verify `GET`/`HEAD` routes remain side-effect-free. Where an idempotency key is accepted, verify:
+   - **Intent-derived key**: Stable across retries of one intent (never generated per attempt with `uuid4()` or timestamps).
+   - **Atomic claim**: Claimed via DB unique constraint (`in_progress`), never a check-then-act TOCTOU race.
+   - **Payload guard**: Same key with a different request hash fails loudly (`422`), never replays the first response.
+   - **In-flight duplicate policy**: Concurrent duplicate returns explicit `409 Conflict`, `202` + status URL, or bounded wait; never starts a second execution.
+   - **Unknown timeout outcome**: Intent recorded before outbound side effects so timeouts (neither success nor failure) can be resolved instead of blindly retried.
+   - **Retention TTL**: Key TTL exceeds the longest retry chain (including DLQ replay and provider dispute windows).
+3. **Deprecation & Migration (Expand-Contract)**: Verify breaking API or schema changes follow a reversible, phased rollout instead of in-place cuts:
+   - **Expand**: Add new fields, endpoints, or columns in a backward-compatible change first.
+   - **Dual-write & backfill**: Populate old and new shapes together and backfill historical records idempotently.
+   - **Cut over reads**: Move callers to the new contract behind a toggle or canary and monitor error rates.
+   - **Deprecation signaling**: Emit `Deprecation` and `Sunset` HTTP headers (RFC 9745 / RFC 8594) with a `Link` pointing to migration docs on retiring endpoints.
+   - **Contract**: Remove old fields or routes only after usage telemetry confirms zero active traffic across the deprecation window and a rollback path has been tested.
 
 ### Phase 5: Severity-Ranked Report
 
@@ -62,7 +75,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of audited routes, schema coverage, and verified invariants
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ---
 
@@ -71,3 +84,4 @@ If any fixable findings are identified, **never end the turn with findings alone
 - All discovered routes and `BaseModel` schemas checked for bounds, `response_model`, and error envelopes.
 - Exception handlers verified for consistent JSON error shapes and status codes.
 - Zero `.env` files or secret stores accessed.
+- Breaking API or schema changes verified for expand-contract rollout, `Deprecation`/`Sunset` headers, zero-traffic removal gate, and rollback path.

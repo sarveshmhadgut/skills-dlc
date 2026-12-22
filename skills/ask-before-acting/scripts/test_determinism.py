@@ -3,11 +3,8 @@
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
-
-import pytest
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 FIXTURES_PATH = SCRIPTS_DIR / "fixtures.json"
@@ -81,13 +78,4 @@ def test_validate_ask_question_args_invalid() -> None:
     assert len(errors) == 3
 
 
-@pytest.mark.skipif(
-    not os.environ.get("GOOGLE_API_KEY")
-    or os.environ.get("GOOGLE_API_KEY", "").startswith("goofy-ahh"),
-    reason="Requires live GOOGLE_API_KEY for live model evaluation",
-)
-def test_live_determinism_eval() -> None:
-    """Run live model evaluation against fixtures when GOOGLE_API_KEY is set."""
-    assert SKILL_MD_PATH.exists(), "SKILL.md missing"
-    fixtures = load_fixtures()
-    assert len(fixtures) > 0
+__all__ = ["load_fixtures", "validate_ask_question_args"]

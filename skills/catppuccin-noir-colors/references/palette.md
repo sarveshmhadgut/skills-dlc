@@ -1,4 +1,4 @@
-# Catppuccin Noir — Complete Color Library
+# Catppuccin Noir: Complete Color Library
 
 Full semantic color reference combining the 10 core Catppuccin Noir tokens and the complete VS Code Noir customization palette.
 

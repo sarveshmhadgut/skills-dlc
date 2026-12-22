@@ -20,6 +20,10 @@ Perform an evidence-based, read-only audit of async event-loop safety, concurren
 
 ## Audit Workflow
 
+### Phase 0: Measurement Discipline (Measure Before Fixing)
+
+Treat every optimization as a hypothesis (`Measure → Identify → Fix → Verify → Guard`). Capture a reproducible baseline under the same conditions before recommending changes, change one thing at a time, and beat run-to-run noise before keeping a fix. **Neutral is a revert**: do not keep unmeasured complexity. Record discarded experiments (idea, baseline → result, verdict, reason) in the PR or `PERF.md` so dead ideas are not re-tried.
+
 ### Phase 1: Sync-in-Async Blocking Sweep
 
 Scan `async def` routes, dependencies, and background tasks for blocking calls on the event loop:
@@ -48,7 +52,8 @@ Inspect `asyncio.gather`, task spawning, and outbound client pools:
 Inspect file upload handlers, request size limits, and in-memory caches:
 
 1. **Upload Size Enforcement**: Confirm `UploadFile` / multipart handlers enforce `MAX_UPLOAD_BYTES` incrementally while streaming chunks (never `await file.read()` unbounded into RAM before checking size).
-2. **Pagination & Cache Caps**: Verify list endpoints enforce max page size (`le=...`) and in-memory caches use bounded `maxsize` (`@lru_cache(maxsize=...)` or `TTLCache`) rather than unbounded dicts/lists.
+2. **Pagination & Cache Caps**: Verify list endpoints enforce max page size (`le=...`) and in-memory caches use bounded `maxsize` (`@lru_cache(maxsize=...)` or `TTLCache`) rather than unbounded dicts/lists. Confirm every cache key includes all response-shaping inputs (`tenant`, `locale`, viewer/permissions, flags), states an explicit staleness/invalidation strategy, and guards hot keys against stampede (single-flight coalescing or stale-while-revalidate).
+3. **Database Query Plans**: Before recommending a new index, require `EXPLAIN ANALYZE` evidence (`Seq Scan`, bad `rows=` estimates indicating stale stats needing `ANALYZE`, or redundant `Sort` nodes). Flag N+1 queries and unverified indexes that tax writes.
 
 ### Phase 4: Lazy Singleton Initialization
 
@@ -66,7 +71,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of verified async paths, concurrency caps, and singleton factories
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ---
 

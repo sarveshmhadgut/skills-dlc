@@ -8,7 +8,7 @@ description: >-
 
 # Accidental Data Loss Prevention Protocol
 
-A comprehensive operational safety manual designed to protect codebases, persistent databases, vector stores, and cloud infrastructure from unintended, destructive operations.
+Operational safety manual designed to protect codebases, persistent databases, vector stores, and cloud infrastructure from unintended, destructive operations.
 
 ## When to Use
 

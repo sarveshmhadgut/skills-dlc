@@ -36,6 +36,7 @@ Inspect the workspace root (e.g. `ls -la`, `pyproject.toml`, `package.json`, `.g
 | Prometheus/OTel metrics, `/healthz`, `lifespan`, `monitoring/*.json` | `sre-observability-audit` |
 | FastAPI/REST routes, OpenAPI schemas, Pydantic request/response models | `api-contract-audit` |
 | `async def` routes, `asyncio.gather`, file uploads, singletons | `perf-load-audit` |
+| `prompts.yml`, `prompts/`, LLM prompt templates | `prompt-audit` |
 
 State which audits were selected and which were skipped (and why).
 
@@ -55,7 +56,7 @@ Merge findings from all executed audits into one deduplicated report grouped by 
 3. Concrete impact and recommended fix
 4. Summary of passing gates and skipped audits
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**—immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
 
 ---
 

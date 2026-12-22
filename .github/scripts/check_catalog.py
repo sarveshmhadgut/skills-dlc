@@ -58,6 +58,7 @@ def main() -> int:
 
     welcome = (ROOT / "Welcome.md").read_text(encoding="utf-8")
     readme = (skills_dir / "README.md").read_text(encoding="utf-8")
+    root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
     missing_welcome = [s for s in disk_skills if f"[[Catalog/{s}|{s}]]" not in welcome]
     missing_readme = [s for s in disk_skills if f"`{s}`" not in readme]
     if missing_welcome:
@@ -67,9 +68,24 @@ def main() -> int:
         print(f"ERROR: skills/README.md missing entries for: {missing_readme}")
         return 1
 
+    expected_count = str(len(disk_skills))
+    stale_counts = [
+        match.group(0)
+        for match in re.finditer(
+            r"\b(\d+)\s+(?:agent\s+|`SKILL\.md`\s+)?(?:skills|packages)\b",
+            root_readme,
+        )
+        if match.group(1) != expected_count
+    ]
+    if stale_counts:
+        print(
+            f"ERROR: README.md has stale skill count(s) (expected {expected_count}): {stale_counts}"
+        )
+        return 1
+
     print(
         f"OK: {len(disk_skills)} skills aligned across skills/, Catalog/, "
-        "Skills Architecture.canvas, Welcome.md, and skills/README.md."
+        "Skills Architecture.canvas, Welcome.md, skills/README.md, and README.md."
     )
     return 0
 
