@@ -11,6 +11,7 @@ import unicodedata
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Final
+from urllib.parse import unquote
 
 FRONTMATTER_RE: Final[re.Pattern[str]] = re.compile(
     r"\A---\s*\n(.*?)\n---\s*(?:\n|$)", re.DOTALL
@@ -38,7 +39,8 @@ DANGEROUS_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
     (
         "Unsafe shell execution",
         re.compile(
-            r"\bos\s*\.\s*system\s*\(|\bsubprocess\.[^\n]*shell\s*=\s*\(?\s*True\b"
+            r"\bos\s*\.\s*system\s*\("
+            r"|\bsubprocess\.[A-Za-z_][A-Za-z0-9_]*\s*\((?:[^()]|\([^()]*\))*?\bshell\s*=\s*\(?\s*True\b"
         ),
     ),
     (
@@ -53,7 +55,7 @@ DANGEROUS_PATTERNS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
         re.compile(
             r"(?:~/|/)\.(?:env(?:\.[A-Za-z0-9_-]+)?|ssh|aws|kube|npmrc|netrc)\b"
             r"|(?:open|Path|read_text|cat|grep|rg|source)\s*\(?\s*['\"]?\.(?:env(?:\.[A-Za-z0-9_-]+)?|ssh|aws|kube|npmrc|netrc)['\"]?"
-            r"|\bos\.getenv\s*\(\s*['\"][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY)['\"]"
+            r"|\bos\.(?:getenv\s*\(|environ(?:\.get\s*\(|\s*\[))\s*['\"][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY)['\"]"
         ),
     ),
 )
@@ -141,6 +143,59 @@ class Finding:
     file: str
 
 
+def _strip_yaml_scalar(value: str) -> str:
+    """Strip trailing inline YAML comments and unwrap matched outer quotes."""
+    raw = value.strip()
+    if not raw:
+        return ""
+    quote = ""
+    pos = 0
+    while pos < len(raw):
+        ch = raw[pos]
+        if quote == "'":
+            if ch == "'" and pos + 1 < len(raw) and raw[pos + 1] == "'":
+                pos += 2
+                continue
+            if ch == "'":
+                quote = ""
+        elif quote == '"':
+            if ch == "\\" and pos + 1 < len(raw):
+                pos += 2
+                continue
+            if ch == '"':
+                quote = ""
+        elif ch in ("'", '"'):
+            quote = ch
+        elif ch == "#" and (pos == 0 or raw[pos - 1].isspace()):
+            raw = raw[:pos].rstrip()
+            break
+        pos += 1
+    if not raw:
+        return ""
+    if raw[0] in ("'", '"'):
+        outer = raw[0]
+        pos = 1
+        while pos < len(raw):
+            ch = raw[pos]
+            if outer == "'" and ch == "'":
+                if pos + 1 < len(raw) and raw[pos + 1] == "'":
+                    pos += 2
+                    continue
+                if pos == len(raw) - 1:
+                    return raw[1:-1].replace("''", "'")
+                break
+            if outer == '"':
+                if ch == "\\" and pos + 1 < len(raw):
+                    pos += 2
+                    continue
+                if ch == '"':
+                    if pos == len(raw) - 1:
+                        return raw[1:-1]
+                    break
+            pos += 1
+    return raw
+
+
 def parse_frontmatter(text: str) -> dict[str, str] | None:
     """Extract simple key-value pairs from YAML frontmatter without external deps."""
     match = FRONTMATTER_RE.match(text)
@@ -159,9 +214,9 @@ def parse_frontmatter(text: str) -> dict[str, str] | None:
                 data[current_key] = " ".join(buffer).strip()
             key, _, val = raw_line.partition(":")
             current_key = key.strip()
-            cleaned = val.strip()
+            cleaned = _strip_yaml_scalar(val)
             buffer = (
-                [] if cleaned in {">", ">-", "|", "|-", ""} else [cleaned.strip("\"'")]
+                [] if cleaned in {">", ">-", ">+", "|", "|-", "|+", ""} else [cleaned]
             )
         elif current_key is not None:
             buffer.append(raw_line.strip())
@@ -355,12 +410,23 @@ def audit_structure(skill_dir: Path, skill_md: Path, text: str) -> list[Finding]
         )
 
     prose_only = _INLINE_CODE_RE.sub("", _strip_fenced_blocks(text))
-    skills_root_resolved = skill_dir.parent.resolve()
+    try:
+        skills_root_resolved = skill_dir.parent.resolve()
+    except (OSError, RuntimeError):
+        skills_root_resolved = skill_dir.parent
     for target in MD_LINK_RE.findall(prose_only):
-        clean = target.split("#", 1)[0].strip()
-        if not clean or clean.startswith(("http://", "https://", "mailto:", "file://")):
+        stripped_target = re.sub(
+            r'\s+(?:"[^"]*"|\'[^\']*\'|\([^)]*\))\s*$', "", target.strip()
+        ).strip()
+        if stripped_target.startswith("<") and stripped_target.endswith(">"):
+            stripped_target = stripped_target[1:-1].strip()
+        clean = stripped_target.split("#", 1)[0].split("?", 1)[0].strip()
+        if not clean or clean.lower().startswith(
+            ("http://", "https://", "mailto:", "file://")
+        ):
             continue
-        if clean.startswith("/"):
+        decoded = unquote(clean)
+        if decoded.startswith("/"):
             findings.append(
                 Finding(
                     skill_name,
@@ -371,7 +437,19 @@ def audit_structure(skill_dir: Path, skill_md: Path, text: str) -> list[Finding]
                 )
             )
             continue
-        resolved = (skill_md.parent / clean).resolve()
+        try:
+            resolved = (skill_md.parent / decoded).resolve()
+        except (OSError, RuntimeError):
+            findings.append(
+                Finding(
+                    skill_name,
+                    "warning",
+                    "ST003",
+                    f"Unresolvable relative link '{target}'.",
+                    relative_path,
+                )
+            )
+            continue
         if not resolved.is_relative_to(skills_root_resolved):
             findings.append(
                 Finding(
@@ -776,7 +854,9 @@ def audit_vault(
     findings: list[Finding] = []
     skill_names = sorted(d.name for d in skill_dirs)
     n_skills = len(skill_names)
-    cat_names = sorted(p.stem for p in catalog_dir.glob("*.md"))
+    cat_names = sorted(
+        p.stem for p in catalog_dir.glob("*.md") if p.is_file() and not p.is_symlink()
+    )
 
     if skill_names != cat_names:
         missing = sorted(set(skill_names) - set(cat_names))
@@ -880,7 +960,9 @@ def audit_vault(
         md_files = [
             p
             for p in vault_root.rglob("*.md")
-            if ".git" not in p.parts and ".obsidian" not in p.parts
+            if not p.is_symlink()
+            and p.is_file()
+            and not any(part in (IGNORED_DIRS | {".obsidian"}) for part in p.parts)
         ]
     except OSError:
         md_files = []
@@ -947,7 +1029,7 @@ def audit_vault(
     if canvas_path.is_file():
         try:
             canvas = json.loads(canvas_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             findings.append(
                 Finding(
                     "vault",
@@ -998,7 +1080,7 @@ def audit_vault(
             for n in nodes
             if n.get("type") == "text"
             and all(
-                isinstance(n.get(k), (int, float))
+                isinstance(n.get(k), (int, float)) and not isinstance(n.get(k), bool)
                 for k in ("x", "y", "width", "height")
             )
         ]
@@ -1048,6 +1130,8 @@ def compute_startup_budget(
 
 def discover_skills(repo_root: Path, target_skill: str | None) -> list[Path]:
     """Return sorted skill directories containing a SKILL.md file."""
+    if not repo_root.is_dir():
+        return []
     resolved_root = repo_root.resolve()
     if target_skill:
         if "/" in target_skill or "\\" in target_skill or target_skill in {".", ".."}:
@@ -1063,9 +1147,14 @@ def discover_skills(repo_root: Path, target_skill: str | None) -> list[Path]:
             return []
         return [candidate] if skill_md.is_file() else []
 
+    try:
+        entries = list(repo_root.iterdir())
+    except OSError:
+        return []
+
     return sorted(
         p
-        for p in repo_root.iterdir()
+        for p in entries
         if p.is_dir()
         and p.name not in IGNORED_DIRS
         and _is_within_dir(p, resolved_root)

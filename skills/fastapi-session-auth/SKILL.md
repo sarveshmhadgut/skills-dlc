@@ -82,3 +82,8 @@ Use `ON CONFLICT(thread_id) DO UPDATE SET thread_name = excluded.thread_name` so
 - Run `uvx pytest` on auth and tenant-isolation tests covering `401`, `403`, and `422` responses.
 - Confirm session cookies set `HttpOnly`, `SameSite=Lax`, and `Secure` in production, and no route accepts client-supplied `user_id`.
 - Confirm ownership checks run before returning any `StreamingResponse`.
+
+## Related skills
+
+- [`security-privacy-audit`](../security-privacy-audit/SKILL.md): audit auth, tenant isolation, and PII handling.
+- [`api-contract-audit`](../api-contract-audit/SKILL.md): verify Pydantic bounds and 4xx/5xx error shapes.

@@ -2,14 +2,15 @@
 tags:
   - skill
   - domain/python
-description: "Test-driven red-green-refactor workflow for features and failing-first regression tests for bugs. Use when asked for TDD or regression tests."
+description: "TDD red-green-refactor, regression tests, and root-cause debugging. Use when writing tests, fixing bugs, or debugging flakes."
 source: skills/tdd/SKILL.md
 ---
 
 # tdd
 
-> **Trigger**: Test-driven red-green-refactor workflow for features and failing-first regression tests for bugs. Use when asked for TDD or regression tests.
+> **Trigger**: TDD red-green-refactor, regression tests, and root-cause debugging. Use when writing tests, fixing bugs, or debugging flakes.
 
 **Related**: [[Catalog/coding-standards|coding-standards]] • [[Catalog/blast-radius|blast-radius]] • [[Catalog/release-engineering-ci|release-engineering-ci]]
+**Assets**: `references/`
 
 ![[skills/tdd/SKILL]]

@@ -11,7 +11,7 @@ Perform an evidence-based, read-only audit of service observability, telemetry h
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify source, dashboard, or config files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+- **Read-Only Audit**: Never modify source, dashboard, or config files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret stores; inspect `.env.example` or config templates only.
 - **Verified Claims Only**: Report only file paths, line numbers, metric names, and command outputs directly observed in tool output or viewed files.
 
@@ -66,7 +66,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of verified probes, metrics, and dashboard parity checks
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 
@@ -75,3 +75,7 @@ If any fixable findings are identified, present the proposed fixes clearly. Do n
 - All metric definitions and `monitoring/*.json` queries cross-checked with observed symbol/file references.
 - Health probe routes and `lifespan` shutdown paths inspected end-to-end.
 - Zero `.env` files or secret stores accessed.
+
+## Related skills
+
+- [`incident-rollback`](../incident-rollback/SKILL.md): use health probes and alerts to trigger and verify rollbacks.

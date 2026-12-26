@@ -281,4 +281,98 @@ def test_find_untested_modules_picks_deepest_test_root(tmp_path: Path) -> None:
     assert gaps == []
 
 
+def test_scan_test_file_scopes_aliases_per_function(tmp_path: Path) -> None:
+    """Function-local time, sleep, and pytest aliases never leak across functions."""
+    scoped = tmp_path / "test_scoped_aliases.py"
+    scoped.write_text(
+        "def test_before() -> None:\n"
+        "    with pr(ValueError):\n"
+        "        raise ValueError('x')\n\n"
+        "def test_local_imports() -> None:\n"
+        "    import time as clock\n"
+        "    from time import sleep as snooze\n"
+        "    from pytest import raises as pr\n"
+        "    clock.sleep(0.1)\n"
+        "    snooze(0.1)\n"
+        "    with pr(ValueError):\n"
+        "        raise ValueError('y')\n\n"
+        "def test_after() -> None:\n"
+        "    clock.sleep(0.1)\n"
+        "    snooze(0.1)\n"
+        "    with pr(ValueError):\n"
+        "        raise ValueError('z')\n",
+        encoding="utf-8",
+    )
+    findings = scan_test_file(scoped)
+    joined = "\n".join(findings)
+    assert "[TEST-ASSERT] 'test_before'" in joined
+    assert "[TEST-ASSERT] 'test_after'" in joined
+    assert "[TEST-ASSERT] 'test_local_imports'" not in joined
+    flaky_lines = [f for f in findings if "[TEST-FLAKY]" in f]
+    assert len(flaky_lines) == 2
+
+
+def test_scan_test_file_pytest_alias_skip_param_importorskip_and_ellipsis(
+    tmp_path: Path,
+) -> None:
+    """Detect pytest alias skips, pytest.param skip marks, importorskip, and except ...: ...."""
+    skips = tmp_path / "test_alias_skips.py"
+    skips.write_text(
+        "import pytest as pt\n\n"
+        "@pt.mark.skip(reason='later')\n"
+        "@pt.mark.parametrize('x', [pt.param(1, marks=pt.mark.skip(reason='bad'))])\n"
+        "def test_aliased(x: int) -> None:\n"
+        "    pt.importorskip('nonexistent_mod')\n"
+        "    try:\n"
+        "        assert x == 1\n"
+        "    except RuntimeError:\n"
+        "        ...\n",
+        encoding="utf-8",
+    )
+    findings = scan_test_file(skips)
+    skip_hits = [f for f in findings if "[TEST-SKIP]" in f]
+    assert len(skip_hits) == 3
+    assert any("[TEST-SWALLOW]" in f for f in findings)
+
+
+def test_scan_test_file_unittest_assertions_and_tautologies(tmp_path: Path) -> None:
+    """Accept self.assert*/self.fail* and flag truthy/self-equal tautologies."""
+    unittest_file = tmp_path / "test_unittest_style.py"
+    unittest_file.write_text(
+        "class TestSample:\n"
+        "    def test_eq(self) -> None:\n"
+        "        self.assertEqual(1, 2 - 1)\n\n"
+        "    def test_fail(self) -> None:\n"
+        "        self.fail('explicit')\n\n"
+        "def test_tautologies(x: int = 1) -> None:\n"
+        "    assert 1\n"
+        '    assert "always truthy"\n'
+        "    assert x == x\n"
+        "    assert True is True\n",
+        encoding="utf-8",
+    )
+    findings = scan_test_file(unittest_file)
+    assert not any("[TEST-ASSERT]" in f for f in findings)
+    tautologies = [f for f in findings if "[TEST-TAUTOLOGY]" in f]
+    assert len(tautologies) == 4
+
+
+def test_main_and_gap_check_support_suffix_test_files(tmp_path: Path) -> None:
+    """*_test.py files are discovered by main() and satisfy find_untested_modules()."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "gamma.py").write_text("z = 3\n", encoding="utf-8")
+
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    suffix_test = tests / "gamma_test.py"
+    suffix_test.write_text(
+        "def test_gamma(z: int = 3) -> None:\n    assert z == 3\n",
+        encoding="utf-8",
+    )
+
+    assert find_untested_modules([src], [suffix_test], [tests]) == []
+    assert main([str(tests), "--source", str(src), "--strict"]) == 0
+
+
 __all__: list[str] = []

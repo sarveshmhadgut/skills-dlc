@@ -10,6 +10,6 @@ source: skills/skill-repair/SKILL.md
 
 > **Trigger**: Fixes and re-installs broken agent skills, updating `manifest.json` after repair. Use when repairing or re-installing failed skills.
 
-**Related**: [[Catalog/skill-audit|skill-audit]] • [[Catalog/agy-customizations|agy-customizations]]
+**Related**: [[Catalog/skill-audit|skill-audit]]
 
 ![[skills/skill-repair/SKILL]]

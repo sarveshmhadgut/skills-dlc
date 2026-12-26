@@ -35,3 +35,7 @@ When delegating a slice to a subagent or resetting focus mid-session, pack the s
 - [ ] Handoff is saved outside the project workspace with zero secrets or PII
 - [ ] References existing file paths, suggested skills, and concrete next steps
 - [ ] Delegated in-session briefs contain only goal, contract, `file:line` pointers, raw errors, and verification command (no bloated dumps)
+
+## Related skills
+
+- [`unslop`](../unslop/SKILL.md): cut filler from handoff summaries.

@@ -4,15 +4,14 @@
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import re
 import sys
 from pathlib import Path
 
 _UNTRUSTED_EXPR: re.Pattern[str] = re.compile(
-    r"\$\{\{\s*github\.(?:head_ref|ref_name|actor|event\.(?:issue|pull_request|comment|review|head_commit|commits|pages|discussion|workflow_run|inputs|sender\.login))\b"
+    r"\$\{\{\s*github\.(?:head_ref|ref_name|actor|event\.(?:issue|pull_request_review_comment|pull_request_review|pull_request|review_comment|commit_comment|comment|review|head_commit|commits|pages|discussion_comment|discussion|release|workflow_run|inputs|sender\.login))\b"
 )
-_USES_LINE: re.Pattern[str] = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
+_USES_LINE: re.Pattern[str] = re.compile(r"^\s*-?\s*uses:\s*(.+)$")
 _SHA_PIN: re.Pattern[str] = re.compile(r"@[0-9a-f]{40}$")
 _BLOCK_SCALAR_END: re.Pattern[str] = re.compile(
     r"[|>](?:[+-][0-9]*|[0-9]+[+-]?)?(?:\s+#.*)?$"
@@ -97,7 +96,8 @@ def scan_workflow(path: Path) -> list[str]:
             flow_match = re.match(r"^\s*permissions\s*:\s*\{([^}]*)\}", line)
             if flow_match:
                 if re.search(
-                    r"\b[A-Za-z_-]+\s*:\s*['\"]?write['\"]?\b", flow_match.group(1)
+                    r"(?:^|[\s,{])['\"]?[A-Za-z_-]+['\"]?\s*:\s*['\"]?write['\"]?(?=\s*(?:[,}]|$))",
+                    flow_match.group(1),
                 ):
                     findings.append(
                         f"{path}:{idx}: [CI-PERMS] Broad write permission in flow map."
@@ -107,7 +107,8 @@ def scan_workflow(path: Path) -> list[str]:
                 if stripped and not stripped.startswith("#") and indent <= perms_indent:
                     in_perms = False
                 elif re.match(
-                    r"^[A-Za-z_-]+\s*:\s*['\"]?write['\"]?\s*(?:#.*)?$", stripped
+                    r"^['\"]?[A-Za-z_-]+['\"]?\s*:\s*['\"]?write['\"]?\s*(?:#.*)?$",
+                    stripped,
                 ):
                     findings.append(
                         f"{path}:{idx}: [CI-PERMS] Broad write permission '{stripped.split('#', 1)[0].strip()}'."
@@ -116,7 +117,11 @@ def scan_workflow(path: Path) -> list[str]:
                 in_perms = True
                 perms_indent = indent
 
-    if re.search(r"\bpull_request_target\b", text):
+    if any(
+        re.search(r"\bpull_request_target\b", _yaml_scalar_comment_end(line))
+        for line in lines
+        if not line.lstrip().startswith("#")
+    ):
         findings.append(
             f"{path}:1: [CI-TRIGGER] 'pull_request_target' used; verify no PR-head checkout/exec."
         )
@@ -161,7 +166,7 @@ def scan_workflow(path: Path) -> list[str]:
                 findings.append(
                     f"{path}:{idx}: [CI-INJECTION] Untrusted github expression inside 'run:' block."
                 )
-            if _BLOCK_SCALAR_END.search(line.rstrip()):
+            if _BLOCK_SCALAR_END.search(rhs_no_comment):
                 in_run_block = True
                 run_quote = ""
                 run_indent = indent
@@ -178,8 +183,10 @@ def scan_workflow(path: Path) -> list[str]:
 
         uses_match = _USES_LINE.match(line)
         if uses_match:
-            ref = uses_match.group(1)
-            if not ref.startswith("./") and not _SHA_PIN.search(ref):
+            ref = _yaml_scalar_comment_end(uses_match.group(1)).strip()
+            if len(ref) >= 2 and ref[0] == ref[-1] and ref[0] in ("'", '"'):
+                ref = ref[1:-1]
+            if ref and not ref.startswith("./") and not _SHA_PIN.search(ref):
                 findings.append(
                     f"{path}:{idx}: [CI-PIN] Action '{ref}' is not pinned to a 40-char commit SHA."
                 )
@@ -196,22 +203,23 @@ def scan_dockerfile(path: Path) -> list[str]:
 
     findings: list[str] = []
 
-    logical_lines: list[str] = []
-    for raw_line in text.splitlines():
+    logical_entries: list[tuple[int, str]] = []
+    continued = False
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
         stripped = raw_line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        if logical_lines and logical_lines[-1].endswith("\\"):
-            logical_lines[-1] = logical_lines[-1][:-1].rstrip() + " " + stripped
+        if continued and logical_entries:
+            start_no, prev = logical_entries[-1]
+            logical_entries[-1] = (start_no, prev[:-1].rstrip() + " " + stripped)
+            continued = stripped.endswith("\\")
         else:
-            logical_lines.append(stripped)
+            logical_entries.append((line_no, stripped))
+            continued = stripped.endswith("\\")
     stages: list[list[str]] = []
     current_stage: list[str] = []
     stage_aliases: set[str] = set()
-    for line in logical_lines:
-        stripped = line.strip()
-        if stripped.startswith("#"):
-            continue
+    for _, stripped in logical_entries:
         if re.match(r"^FROM\b", stripped, re.IGNORECASE):
             if current_stage:
                 stages.append(current_stage)
@@ -259,29 +267,27 @@ def scan_dockerfile(path: Path) -> list[str]:
     ):
         findings.append(f"{path}:1: [DOCKER] Missing HEALTHCHECK instruction.")
     if not re.search(
-        r"^\s*(?:ENTRYPOINT\b[^\n]*\b(?:dumb-init|tini)\b|RUN\b[^\n]*(?:apt-get|apk|yum|dnf|microdnf)[^\n]*\b(?:dumb-init|tini)\b|COPY\b[^\n]*\b(?:dumb-init|tini)\b)",
+        r"^\s*ENTRYPOINT\b[^\n]*\b(?:dumb-init|tini)\b",
         active_final,
         re.MULTILINE | re.IGNORECASE,
     ):
         findings.append(
-            f"{path}:1: [DOCKER] Missing PID 1 init wrapper (dumb-init or tini)."
+            f"{path}:1: [DOCKER] Missing PID 1 init wrapper (dumb-init or tini) in ENTRYPOINT."
         )
-    for line_no, raw_line in enumerate(text.splitlines(), start=1):
-        stripped = raw_line.strip()
-        if stripped.startswith("#"):
-            continue
+    for line_no, stripped in logical_entries:
         from_match = re.match(r"^FROM\s+(?:--\S+\s+)*(\S+)", stripped, re.IGNORECASE)
         if not from_match:
             continue
         image_ref = from_match.group(1)
         if image_ref.lower() == "scratch" or image_ref.lower() in stage_aliases:
             continue
+        last_segment = image_ref.rsplit("/", 1)[-1]
         if image_ref.lower().endswith(":latest"):
             findings.append(
                 f"{path}:{line_no}: [DOCKER] Avoid ':latest' base image tag."
             )
         elif (
-            ":" not in image_ref
+            ":" not in last_segment
             and "@" not in image_ref
             and not image_ref.startswith("$")
         ):
@@ -302,15 +308,49 @@ def _normalize_ignore_pattern(pattern: str) -> str:
     return line
 
 
+def _compile_ignore_pattern(pattern: str) -> re.Pattern[str]:
+    """Compile a normalized .dockerignore pattern to a segment-aware regex."""
+    if pattern == ".":
+        return re.compile(r".*")
+    parts: list[str] = []
+    pos = 0
+    length = len(pattern)
+    while pos < length:
+        ch = pattern[pos]
+        if ch == "*":
+            if pos + 1 < length and pattern[pos + 1] == "*":
+                pos += 2
+                if pos < length and pattern[pos] == "/":
+                    parts.append("(?:.*/)?")
+                    pos += 1
+                else:
+                    parts.append(".*")
+            else:
+                parts.append("[^/]*")
+                pos += 1
+        elif ch == "?":
+            parts.append("[^/]")
+            pos += 1
+        elif ch == "[":
+            end = pattern.find("]", pos + 1)
+            if end == -1:
+                parts.append(re.escape(ch))
+                pos += 1
+            else:
+                cls = pattern[pos + 1 : end]
+                if cls.startswith("!"):
+                    cls = "^" + cls[1:]
+                parts.append(f"[{cls}]")
+                pos = end + 1
+        else:
+            parts.append(re.escape(ch))
+            pos += 1
+    return re.compile(rf"^{''.join(parts)}(?:/.*)?$")
+
+
 def _pattern_matches_probe(pattern: str, probe: str) -> bool:
     """Match a normalized .dockerignore pattern against a root-relative probe path."""
-    if pattern == ".":
-        return True
-    if pattern.startswith("**/"):
-        sub = pattern[3:]
-        name = probe.rsplit("/", 1)[-1]
-        return fnmatch.fnmatchcase(probe, sub) or fnmatch.fnmatchcase(name, sub)
-    return fnmatch.fnmatchcase(probe, pattern)
+    return bool(_compile_ignore_pattern(pattern).match(probe))
 
 
 def _is_probe_ignored(rules: list[tuple[bool, str]], probe: str) -> bool:

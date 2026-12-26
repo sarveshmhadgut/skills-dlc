@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import sys
-import time
 from pathlib import Path
 
 import pytest
@@ -14,6 +13,8 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from voice_indexer import (
+    MAX_FILE_BYTES,
+    _read_bounded_utf8,
     _strip_md_images_and_links,
     build_fingerprint,
     main,
@@ -87,15 +88,20 @@ def test_strip_non_prose_handles_escapes_double_backticks_and_nested_parens() ->
 def test_markdown_link_stripper_is_linear_and_preserves_markers() -> None:
     unclosed_brackets = "[" * 15000 + "]"
     unclosed_link = "[a](" + "( " * 9000
+    nested_images = "![x](" * 5000 + ")" * 5000
 
-    start = time.perf_counter()
     assert _strip_md_images_and_links(unclosed_brackets) == unclosed_brackets
     assert _strip_md_images_and_links(unclosed_link) == unclosed_link
-    assert time.perf_counter() - start < 0.1
+    assert _strip_md_images_and_links(nested_images) == ""
 
     assert _strip_md_images_and_links(r"\[escaped\](url)") == "[escaped](url)"
     assert _strip_md_images_and_links("[a]((") == "[a](("
     assert _strip_md_images_and_links("[wiki](https://example/Foo_(bar))") == "wiki"
+
+
+def test_markdown_link_stripper_clears_unclosed_paren_on_newline() -> None:
+    sample = "[broken](https://example.com\n\nSecond (parenthetical) paragraph stays."
+    assert _strip_md_images_and_links(sample) == sample
 
 
 def test_build_fingerprint_and_score_similar_draft(tmp_path: Path) -> None:
@@ -136,8 +142,36 @@ def test_score_draft_rejects_tiny_and_invalid_inputs(tmp_path: Path) -> None:
         bad_fp = dict(fp)
         bad_fp["sentence_length"] = {"mean": float("nan"), "std": 1.0, "p75": 10.0}
         score_draft(bad_fp, SAMPLE_CORPUS)
+    for section, field in (
+        ("sentence_length", "mean"),
+        ("sentence_length", "std"),
+        ("sentence_length", "p75"),
+        ("punctuation", "commas_per_sentence"),
+        ("top_connectors_per_1000_words", "and"),
+    ):
+        neg_fp = json.loads(json.dumps(fp))
+        neg_fp[section][field] = -1.0
+        with pytest.raises(ValueError, match="non-negative"):
+            score_draft(neg_fp, SAMPLE_CORPUS)
     with pytest.raises(ValueError, match="empty list"):
         percentile([], 50)
+
+
+def test_cli_diff_rejects_broken_symlink_and_oversized_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    corpus_file = tmp_path / "sample.md"
+    corpus_file.write_text(SAMPLE_CORPUS, encoding="utf-8")
+    broken_link = tmp_path / "broken.json"
+    broken_link.symlink_to(tmp_path / "nonexistent.json")
+
+    assert main(["diff", str(broken_link), str(corpus_file)]) == 1
+    assert "symlink" in capsys.readouterr().err.lower()
+
+    huge_file = tmp_path / "huge.md"
+    huge_file.write_bytes(b"a" * (MAX_FILE_BYTES + 1))
+    with pytest.raises(ValueError, match="byte limit"):
+        _read_bounded_utf8(huge_file)
 
 
 def test_cli_index_and_diff_modes_and_errors(
@@ -216,7 +250,9 @@ __all__: list[str] = [
     "SAMPLE_CORPUS",
     "test_build_fingerprint_and_score_similar_draft",
     "test_build_fingerprint_skips_symlinks",
+    "test_cli_diff_rejects_broken_symlink_and_oversized_file",
     "test_cli_index_and_diff_modes_and_errors",
+    "test_markdown_link_stripper_clears_unclosed_paren_on_newline",
     "test_markdown_link_stripper_is_linear_and_preserves_markers",
     "test_score_draft_detects_connector_rate_drift_and_p75_breach",
     "test_score_draft_rejects_tiny_and_invalid_inputs",

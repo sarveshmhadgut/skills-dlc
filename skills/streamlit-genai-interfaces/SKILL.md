@@ -19,28 +19,7 @@ Guide to building reactive Streamlit chat interfaces for GenAI and LangGraph wor
 
 ## 1. Reactive session state lifecycle
 
-### A. Idempotent state initialization
-
-Never initialize session state variables directly in the top-level script flow without checking existence. Wrap all state initialization inside a dedicated helper function:
-
-```python
-def init_session_state() -> None:
-    """Initializes Streamlit session state variables defensively."""
-    defaults: dict[str, Any] = {
-        "thread_id": str(uuid.uuid4()),
-        "user_id": "default_user",
-        "messages": [],
-        "active_file": None,
-        "is_streaming": False,
-        "pending_tool_call": None,
-    }
-    for key, default_value in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = default_value
-```
-
-### B. Preventing rerun flash and state desynchronization
-
+- Never initialize `st.session_state` variables at top level without checking existence; wrap defaults in `init_session_state()`. See [references/ui-patterns.md](./references/ui-patterns.md#idempotent-session-state-initialization).
 - Use `st.rerun()` sparingly and only when transitioning graph state (e.g., after approving a tool or switching threads).
 - Never modify widget-bound keys (keys declared in `st.chat_input` or `st.text_input`) programmatically after creation.
 
@@ -48,134 +27,36 @@ def init_session_state() -> None:
 
 ## 2. Live token streaming and message accumulation
 
-### A. Streamlit native token streaming (`st.write_stream`)
-
-Stream LLM response tokens cleanly into the active chat message container:
-
-```python
-with st.chat_message("assistant"):
-
-    def token_generator():
-        # Iterate over LangChain stream chunks
-        for chunk in chain.stream({"messages": st.session_state.messages}):
-            if hasattr(chunk, "content") and chunk.content:
-                yield chunk.content
-
-    # Stream smoothly to the UI and capture full response
-    full_response: str = st.write_stream(token_generator())
-
-# Persist complete assistant response in session history
-st.session_state.messages.append(AIMessage(content=full_response))
-```
-
-### B. Handling multi-modal and tool chunk events
-
-When streaming LangGraph workflows with tool proposals, inspect chunks for `AIMessageChunk.tool_calls`:
-
-- If `tool_calls` are present, immediately transition to the HITL approval state.
-- Do not stream raw JSON function arguments into the conversation view.
+- Stream LLM tokens inside `with st.chat_message("assistant"):` via `st.write_stream(token_generator())`, then append `AIMessage(content=full_response)` to `st.session_state.messages`. See [references/ui-patterns.md](./references/ui-patterns.md#native-token-streaming-stwrite_stream).
+- When streaming LangGraph workflows with tool proposals, inspect chunks for `AIMessageChunk.tool_calls`. Transition immediately to HITL approval and never stream raw JSON function arguments into the chat view.
 
 ---
 
 ## 3. Custom CSS injection without layout flicker
 
-### A. Centralized stylesheet (`src/ui/assets/styles.css`)
-
-Store styles in an external `.css` file rather than hardcoding style strings in Python:
-
-```css
-/* Custom Chat Container Styles */
-.stChatMessage {
-    border-radius: 12px !important;
-    padding: 1rem !important;
-    margin-bottom: 0.75rem !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
-}
-
-/* Tool Execution Modal Card */
-.hitl-modal-card {
-    border: 1px solid #B5A3FF !important;
-    background-color: rgba(181, 163, 255, 0.05) !important;
-    border-radius: 8px !important;
-    padding: 1.25rem !important;
-}
-```
-
-### B. Safe injection pattern
-
-Load and inject CSS once per page run using `unsafe_allow_html=True`:
-
-```python
-def load_custom_css(css_path: Path) -> None:
-    """Injects custom stylesheet into Streamlit DOM."""
-    if css_path.exists():
-        css_content: str = css_path.read_text(encoding="utf-8")
-        st.markdown(f"<style>{css_content}</style>", unsafe_allow_html=True)
-```
+- Keep styles in an external stylesheet (`src/ui/assets/styles.css`) rather than inline Python strings, and inject once per run via `load_custom_css()`. See [references/ui-patterns.md](./references/ui-patterns.md#centralized-stylesheet-and-safe-css-injection).
 
 ---
 
 ## 4. Multi-session sidebar navigation
 
-### A. Thread management
-
-Provide persistent conversation switching in the sidebar:
-
 1. **New Chat Button**: Generates a new `thread_id = str(uuid.uuid4())` and clears active message history.
 2. **Conversation List**: Queries SQLite metadata table (`data/db/app_mapping.db`) for all saved threads.
-3. **Session Switching**: Clicking a session updates `st.session_state.thread_id` and restores state checkpoints from `PostgresSaver`.
-
-### B. Automated dynamic title generation
-
-After the user's first message in a new thread, trigger a lightweight title generation chain in the background:
-
-- Generate a 3–5 word descriptive title summarizing the intent.
-- Save title to the mapping database without blocking the active chat stream.
+3. **Session Switching**: Updates `st.session_state.thread_id` and restores state checkpoints from `PostgresSaver`.
+4. **Dynamic Title Generation**: After the first message in a new thread, run a lightweight background chain to generate a 3–5 word title and save it to the mapping database without blocking the active stream.
 
 ---
 
 ## 5. Human-in-the-loop (HITL) approval gate UI
 
-When LangGraph pauses on `interrupt()`, render an interactive decision modal:
-
-```python
-def render_tool_approval_dialog(pending_interrupt: dict[str, Any]) -> None:
-    """Renders HITL approval controls for pending tool calls."""
-    tools: list[dict[str, Any]] = pending_interrupt.get("tools", [])
-
-    st.warning("⚠️ **Tool Execution Approval Required**")
-    for tool in tools:
-        with st.container():
-            st.markdown(f"**Tool:** `{tool.get('name')}`")
-            st.json(tool.get("args", {}))
-
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("✔ Approve & Execute", use_container_width=True, type="primary"):
-            # Resume LangGraph execution with True
-            app.invoke(Command(resume=True), config=thread_config)
-            st.rerun()
-
-    with col2:
-        if st.button("✖ Reject Tool Call", use_container_width=True):
-            # Abort LangGraph tool execution with False
-            app.invoke(Command(resume=False), config=thread_config)
-            st.rerun()
-```
+When LangGraph pauses on `interrupt()`, render `render_tool_approval_dialog()` with tool name, JSON arguments, and **Approve & Execute** (`Command(resume=True)`) / **Reject Tool Call** (`Command(resume=False)`) buttons followed by `st.rerun()`. See [references/ui-patterns.md](./references/ui-patterns.md#human-in-the-loop-hitl-approval-dialog).
 
 ---
 
 ## 6. Document ingestion and thread-isolated RAG
 
-### A. In-memory upload handling
-
-- Use `st.file_uploader(..., type=["pdf", "txt", "md"])` in the sidebar or active chat window.
-- Store uploaded files under `data/uploads/<thread_id>/` to guarantee thread isolation.
-
-### B. Visual indexing feedback
-
-- Wrap parsing and chunking operations in `with st.spinner("Extracting & Indexing document chunks..."):`.
-- Display a clean confirmation badge (`st.success(f"Indexed {len(chunks)} chunks into ChromaDB")`).
+- Use `st.file_uploader(..., type=["pdf", "txt", "md"])` and store uploads under `data/uploads/<thread_id>/` to guarantee thread isolation.
+- Wrap parsing and chunking in `with st.spinner("Extracting & Indexing document chunks..."):` and confirm with `st.success(f"Indexed {len(chunks)} chunks into ChromaDB")`.
 
 ---
 
@@ -185,3 +66,9 @@ def render_tool_approval_dialog(pending_interrupt: dict[str, Any]) -> None:
 - [ ] Token streaming and custom CSS render cleanly without layout flicker
 - [ ] HITL approval/rejection buttons (`Command(resume=True/False)`) tested end-to-end
 - [ ] Uploaded files isolated under `data/uploads/<thread_id>/`
+
+## Related skills
+
+- [`catppuccin-noir-colors`](../catppuccin-noir-colors/SKILL.md): dark-mode palette tokens for Streamlit UIs.
+- [`langgraph-agentic-patterns`](../langgraph-agentic-patterns/SKILL.md): LangGraph state, HITL, and checkpointing backend patterns.
+- [`ui-audit`](../ui-audit/SKILL.md): verify accessibility, contrast, and responsive UI states.

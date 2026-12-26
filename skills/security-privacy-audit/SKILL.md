@@ -23,7 +23,7 @@ Systematic, evidence-based security and privacy review protocol aligned with **O
 - **Never inspect secret files directly** (`.env`, `.pem`, `.key`, credential stores); inspect `.env.example` and `.gitignore` instead.
 - Scan tracked files and commit history with `gitleaks` or `trufflehog` (if installed) and verify `.gitignore` excludes `.env*`, private keys, and local SQLite/DB dumps.
 - Verify no hardcoded API keys, tokens, or default passwords exist in source, tests, or CI workflows.
-- **Mandatory Redaction & Patch Separation**: Never write a discovered secret value into reports, tables, quotes, or echoed scanner output. Mask to 2–4 identifying characters plus `****` (e.g., `AKIA****`, `postgres://user:****@host`), cite `file:line`, note likely access scope and rotation need, and keep credential-removal hunks in a separate gitignored patch outside shared reports.
+- **Mandatory Redaction & Patch Separation**: Never write a discovered secret value into reports, tables, quotes, or echoed scanner output. Mask to 2–4 identifying characters plus `****` (e.g., `AKIA****`, `postgres://user:****@host`), cite `file:line`, note likely access scope and rotation need, and keep credential-removal hunks in a separate gitignored patch outside shared reports. If a live secret is discovered, switch immediately to the rotate-first runbook in [`secret-leak-response`](../secret-leak-response/SKILL.md).
 
 ### 2. Automated static and dependency analysis
 
@@ -53,7 +53,7 @@ Report every finding with exact `file:line` evidence, CWE ID/name (when applicab
 - **Medium**: Overly permissive CORS/CSP, missing rate limits, outdated dependencies with known CVEs.
 - **Low / Hardening**: Missing security headers, verbose error messages, defense-in-depth improvements.
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ## Verification
 

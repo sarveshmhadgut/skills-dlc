@@ -289,4 +289,69 @@ def test_scan_readme_ignores_links_in_double_backtick_code_spans(
     assert not any("[DOCS-LINK]" in f for f in findings)
 
 
+def test_scan_readme_standards_tilde_fence_and_fenced_headings(
+    tmp_path: Path,
+) -> None:
+    """Tilde fences strip fenced headings and do not hide a subsequent unstyled Mermaid block."""
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "# App\n"
+        "~~~markdown\n"
+        "## What Makes It Interesting\n"
+        "## The Problem\n"
+        "~~~\n"
+        "```mermaid\n"
+        "flowchart TD\n"
+        "  A-->B\n"
+        "```\n",
+        encoding="utf-8",
+    )
+    findings = scan_readme_standards(readme)
+    assert any("What Makes It Interesting" in f for f in findings)
+    assert any("The Problem" in f for f in findings)
+    assert any("Dual Mermaid dark palette" in f for f in findings)
+
+
+def test_scan_readme_inline_mermaid_init(tmp_path: Path) -> None:
+    """Inline %%{init: ...}%% <header> checks the header and does not stall init state."""
+    good = tmp_path / "GOOD.md"
+    good.write_text(
+        "```mermaid\n%%{init: {'theme': 'dark'}}%% flowchart TD\n  A-->B\n```\n",
+        encoding="utf-8",
+    )
+    assert scan_readme(good, tmp_path) == []
+
+    bad = tmp_path / "BAD.md"
+    bad.write_text(
+        "```mermaid\n%%{init: {'theme': 'dark'}}%% pie title Invalid\n```\n",
+        encoding="utf-8",
+    )
+    assert any("[MERMAID]" in f for f in scan_readme(bad, tmp_path))
+
+
+def test_scan_readme_balanced_parens_encoded_query_and_uppercase_scheme(
+    tmp_path: Path,
+) -> None:
+    """Balanced parens, %26 unquoting, ?query stripping, and uppercase schemes work."""
+    (tmp_path / "file(1).md").write_text("# Man\n", encoding="utf-8")
+    (tmp_path / "a&b.md").write_text("# Amp\n", encoding="utf-8")
+    readme = tmp_path / "README.md"
+    readme.write_text(
+        "[Man](file(1).md)\n"
+        "[Amp](a%26b.md?view=raw#top)\n"
+        "[Web](HTTPS://example.com)\n"
+        "[Mail](MAILTO:test@example.com)\n",
+        encoding="utf-8",
+    )
+    assert scan_readme(readme, tmp_path) == []
+
+
+def test_scan_rule_file_flags_bom_frontmatter(tmp_path: Path) -> None:
+    """UTF-8 BOM before YAML frontmatter is still flagged."""
+    rule_file = tmp_path / "AGENTS.md"
+    rule_file.write_bytes(b"\xef\xbb\xbf---\nname: test\n---\n# Rules\n")
+    findings = scan_rule_file(rule_file)
+    assert any("[RULE-FORMAT]" in f for f in findings)
+
+
 __all__: list[str] = []

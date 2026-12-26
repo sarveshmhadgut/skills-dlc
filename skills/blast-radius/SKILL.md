@@ -37,3 +37,8 @@ A blast-radius writeup that sounds right is worthless on its own. Find the one o
 - [ ] Safety fact is backed by an executed test/script output or explicitly marked **unproven**
 - [ ] Every cited caller, symbol, and `file:line` was directly observed
 - [ ] If adversarial review ran, reviewer received artifact + contract only (no conclusion) and findings were classified against the code
+
+## Related skills
+
+- [`tdd`](../tdd/SKILL.md): lock discovered breakage risks with regression tests.
+- [`verification-before-completion`](../verification-before-completion/SKILL.md): back safety claims with fresh command output.

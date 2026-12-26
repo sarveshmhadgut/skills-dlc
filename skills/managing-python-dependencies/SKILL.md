@@ -112,3 +112,7 @@ python3 -m venv .venv
 - Confirm the active environment resolves inside the project (`.venv/bin/python --version` or `uv run python --version`).
 - Confirm lockfile or manifest parity (`uv lock --check` for `uv`, or updated `requirements.txt` for `venv + pip`).
 - Confirm zero global `pip install` commands were run.
+
+## Related skills
+
+- [`coding-standards`](../coding-standards/SKILL.md): Python project layout and verification rules.

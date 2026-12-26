@@ -1,6 +1,6 @@
 # skills-dlc
 
-Canonical Obsidian vault of **47** agent skills (`SKILL.md` packages), synced via symlinks into `~/.gemini/config/skills/` and `~/.agents/skills/` or installed with the `skills` CLI.
+Canonical Obsidian vault of **45** agent skills (`SKILL.md` packages), synced via symlinks into `~/.gemini/config/skills/` and `~/.agents/skills/` or installed with the `skills` CLI.
 
 ## Install and sync
 
@@ -23,12 +23,12 @@ npx skills@1.12.2 add sarveshmhadgut/skills-dlc
 
 ## Skills
 
-All 47 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md), grouped by the six domains in `Skills Architecture.canvas`:
+All 45 skills are indexed in [`skills/README.md`](./skills/README.md#active-skills-catalog) and [`Welcome.md`](./Welcome.md), grouped by the six domains in `Skills Architecture.canvas`:
 
 - **Python and Backend Engineering**: `api-contract-audit`, `blast-radius`, `coding-standards`, `fastapi-session-auth`, `generate-run-tests`, `managing-python-dependencies`, `perf-load-audit`, `py-audit`, `ruff-conventions`, `tdd`, `tests-audit`
-- **Security and Operational Safety**: `accidental-data-loss-prevention`, `prompt-audit`, `prompt-sandboxing-security`, `security-privacy-audit`
-- **DevOps, Containers, and CI/CD**: `cicd-audit`, `container-hardening`, `docker-image-creation`, `git-commit-standards`, `pr`, `release-engineering-ci`, `sre-observability-audit`
-- **Agentic Systems and Meta-Skills**: `agy-customizations`, `architect`, `ask-before-acting`, `audit-codebase`, `code-review`, `domain-modeling`, `figure-it-out`, `handoff`, `improve-codebase-architecture`, `langgraph-agentic-patterns`, `orchestra`, `ponytail`, `ponytail-debt`, `sharpen`, `skill-audit`, `skill-repair`, `to-spec`
+- **Security and Operational Safety**: `accidental-data-loss-prevention`, `prompt-audit`, `prompt-sandboxing-security`, `secret-leak-response`, `security-privacy-audit`
+- **DevOps, Containers, and CI/CD**: `cicd-audit`, `container-hardening`, `docker-image-creation`, `git-commit-standards`, `incident-rollback`, `release-engineering-ci`, `sre-observability-audit`
+- **Agentic Systems and Meta-Skills**: `ask-before-acting`, `audit-codebase`, `code-review`, `find-skills`, `handoff`, `langgraph-agentic-patterns`, `llm-evals`, `orchestra`, `ponytail`, `ponytail-debt`, `receiving-code-review`, `skill-audit`, `skill-repair`, `verification-before-completion`
 - **UI, Frontend, and Documentation**: `catppuccin-noir-colors`, `docs-audit`, `frosty-dots-ui`, `readme-standards`, `streamlit-genai-interfaces`, `ui-audit`, `unslop`
 - **System and Vault Hub**: `macos-app-uninstallation`
 

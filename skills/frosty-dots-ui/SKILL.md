@@ -48,3 +48,8 @@ A dark frosted-glass and halftone-dot design system for AI control consoles, das
 - [ ] `@media (forced-colors: active)` and `@media (prefers-reduced-motion: reduce)` rules verified
 - [ ] External scripts loaded with SRI + CSP `nonce` and Markdown sanitized via `setHTML` / DOMPurify
 - [ ] Halftone canvas/ripple effects and independent accordion hovers tested in the browser
+
+## Related skills
+
+- [`catppuccin-noir-colors`](../catppuccin-noir-colors/SKILL.md): shared dark-mode palette tokens.
+- [`ui-audit`](../ui-audit/SKILL.md): verify WCAG 2.2 AA contrast, focus states, and CSP.

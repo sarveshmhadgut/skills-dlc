@@ -11,7 +11,7 @@ Perform an evidence-based, read-only audit of FastAPI/REST API contracts, schema
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify source, schema, or test files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+- **Read-Only Audit**: Never modify source, schema, or test files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret stores; inspect `.env.example` or config templates only.
 - **Verified Claims Only**: Report only file paths, line numbers, route decorators, and schema definitions directly observed in tool output or viewed files.
 
@@ -74,7 +74,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of audited routes, schema coverage, and verified invariants
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 

@@ -38,10 +38,26 @@ for arg in "$@"; do
     esac
 done
 
-MD_LINT_CMD=(npx --yes markdownlint-cli2@0.24.2)
+if [[ "$CI_MODE" -eq 1 && ( "$FIX" -eq 1 || "$RUN_SYNC" -eq 1 ) ]]; then
+    echo "ERROR: --ci cannot be combined with --fix or --sync." >&2
+    exit 1
+fi
+
+if [[ -f ".python-version" ]]; then
+    EXPECTED_PY="$(tr -d '[:space:]' < .python-version)"
+    if [[ "$EXPECTED_PY" == *.*.* ]]; then
+        EXPECTED_PY="${EXPECTED_PY%.*}"
+    fi
+    ACTUAL_PY="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)"
+    if [[ -n "$EXPECTED_PY" && -n "$ACTUAL_PY" && "$ACTUAL_PY" != "$EXPECTED_PY" ]]; then
+        echo "WARN: python3 is ${ACTUAL_PY}, but .python-version specifies ${EXPECTED_PY}." >&2
+    fi
+fi
+
+MD_LINT_CMD=(npx --yes --ignore-scripts markdownlint-cli2@0.24.2)
 if command -v markdownlint-cli2 >/dev/null 2>&1; then
     SYSTEM_MD_VERSION="$(markdownlint-cli2 --version 2>/dev/null || true)"
-    if grep -Eq '(^|[^0-9])0\.24\.2([^0-9]|$)' <<< "$SYSTEM_MD_VERSION"; then
+    if grep -Eq '^markdownlint-cli2 v0\.24\.2([^0-9]|$)' <<< "$SYSTEM_MD_VERSION"; then
         MD_LINT_CMD=(markdownlint-cli2)
     fi
 fi
@@ -72,11 +88,11 @@ else
     uvx "$RUFF_PIN" format --check skills/ .github/scripts/
 fi
 
-echo "==> 3. Running bundled script tests..."
-uvx "$PYTEST_PIN" skills/ .github/scripts/
-
-echo "==> 3b. Type-checking Python scripts (Mypy)..."
+echo "==> 3. Type-checking Python scripts (Mypy)..."
 uvx "$MYPY_PIN" skills/ .github/scripts/ --explicit-package-bases --ignore-missing-imports
+
+echo "==> 3b. Running bundled script tests..."
+uvx "$PYTEST_PIN" skills/ .github/scripts/
 
 echo "==> 4. Checking catalog alignment..."
 python3 .github/scripts/check_catalog.py
@@ -94,24 +110,38 @@ echo "==> 7b. Auditing Python scripts & test quality..."
 python3 skills/py-audit/scripts/audit_sweep.py skills/ .github/scripts/ --strict
 python3 skills/tests-audit/scripts/tests_sweep.py skills/ .github/scripts/ --strict
 
+SKIPPED_CHECKS=0
+
 if command -v shellcheck >/dev/null 2>&1; then
     echo "==> 7c. Linting shell scripts (ShellCheck)..."
-    shellcheck run_tests.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
+    SH_FILES=()
+    while IFS= read -r -d '' sh_file; do
+        SH_FILES+=("$sh_file")
+    done < <(git ls-files -z -- '*.sh')
+    if [[ "${#SH_FILES[@]}" -gt 0 ]]; then
+        shellcheck "${SH_FILES[@]}"
+    else
+        echo "WARN: no tracked .sh files found for shellcheck." >&2
+    fi
 elif [[ "$CI_MODE" -eq 1 ]]; then
     echo "ERROR: shellcheck is required in --ci mode." >&2
     exit 1
 else
     echo "WARN: shellcheck not found; skipping shell script lint." >&2
+    SKIPPED_CHECKS=$((SKIPPED_CHECKS + 1))
 fi
 
 if command -v gitleaks >/dev/null 2>&1; then
-    echo "==> 7d. Scanning for leaked secrets (Gitleaks)..."
-    gitleaks detect --no-banner --source . --redact
+    echo "==> 7d. Scanning git history for leaked secrets (Gitleaks)..."
+    gitleaks git --no-banner --redact .
+    echo "==> 7e. Scanning working tree for leaked secrets (Gitleaks)..."
+    gitleaks dir --no-banner --redact .
 elif [[ "$CI_MODE" -eq 1 ]]; then
     echo "ERROR: gitleaks is required in --ci mode." >&2
     exit 1
 else
     echo "WARN: gitleaks not found; skipping local secret scan." >&2
+    SKIPPED_CHECKS=$((SKIPPED_CHECKS + 1))
 fi
 
 if [[ "$RUN_SYNC" -eq 1 ]]; then
@@ -119,4 +149,8 @@ if [[ "$RUN_SYNC" -eq 1 ]]; then
     ./skills/sync_skills.sh
 fi
 
-echo "==> All checks passed!"
+if [[ "$SKIPPED_CHECKS" -gt 0 ]]; then
+    echo "==> Passed with skipped check(s)."
+else
+    echo "==> All checks passed!"
+fi

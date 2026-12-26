@@ -8,11 +8,11 @@ description: >-
 
 # Python codebase audit (`py-audit`)
 
-Perform an evidence-based, read-only audit of a Python repository combining industry security/quality standards with `coding-standards` and `AGENTS.md` conventions.
+Perform an evidence-based, read-only audit of a Python repository combining industry security/quality standards with [`coding-standards`](../coding-standards/SKILL.md) and `AGENTS.md` conventions.
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify source files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+- **Read-Only Audit**: Never modify source files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret files. Only inspect `.env.example` or config templates.
 - **Verified Claims Only**: Only report file paths, line numbers, symbols, and command results directly observed in tool output or viewed files.
 
@@ -84,7 +84,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of passing gates and verified invariants
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 

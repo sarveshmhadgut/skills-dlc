@@ -7,10 +7,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate:
@@ -66,7 +67,7 @@ jobs:
         run: uvx pytest@9.2.0 skills/ .github/scripts/
 
       - name: Lint shell scripts (ShellCheck)
-        run: shellcheck run_tests.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
+        run: git ls-files -z -- '*.sh' | xargs -0 -r shellcheck
 
       - name: Scan for leaked secrets (Gitleaks)
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
@@ -75,7 +76,7 @@ jobs:
 
       # Keep markdownlint-cli2-action version aligned with local CLI pin 0.24.2 in CONSTRAINTS.md.
       - name: Lint Markdown files (root and skills)
-        uses: DavidAnson/markdownlint-cli2-action@05f32210e84442804257b2a6f20b273450ec8265 # v19.1.0
+        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
         with:
           globs: |
             README.md
@@ -87,7 +88,7 @@ jobs:
           config: skills/.markdownlint.json
 
       - name: Lint Markdown files (Obsidian vault)
-        uses: DavidAnson/markdownlint-cli2-action@05f32210e84442804257b2a6f20b273450ec8265 # v19.1.0
+        uses: DavidAnson/markdownlint-cli2-action@21c1be1b93ad9ed58fa840aacc3f279cde2a72ff # v24.2.0
         with:
           globs: |
             Welcome.md

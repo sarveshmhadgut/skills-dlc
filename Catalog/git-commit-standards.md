@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/devops
-description: "Conventional Commits 1.0.0 standard (50/72 rule, imperative mood, trailers). Use when drafting, formatting, or validating commits and PR titles."
+description: "Conventional Commits (50/72, trailers), worktrees, and branch wrap-up. Use when committing, titling PRs, or managing branches."
 source: skills/git-commit-standards/SKILL.md
 ---
 
 # git-commit-standards
 
-> **Trigger**: Git and GitHub commit message standard (Conventional Commits 1.0.0, 50/72 rule, imperative mood, trailers). Use when drafting, formatting, or validating commits and PR titles.
+> **Trigger**: Conventional Commits (50/72, trailers), worktrees, and branch wrap-up. Use when committing, titling PRs, or managing branches.
 
 **Related**: [[Catalog/release-engineering-ci|release-engineering-ci]] • [[Catalog/accidental-data-loss-prevention|accidental-data-loss-prevention]]
 **Assets**: `references/`

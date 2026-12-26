@@ -47,21 +47,9 @@ Every Python project must enforce the core **E-W-F-I-UP** rule suite:
 
 ### B. Dynamic imports and `E402` handling
 
-- Standalone executable scripts in modular packages often require prepending the project root to `sys.path` before importing from `src`:
-
-  ```python
-  ROOT: Path = Path(__file__).resolve().parent
-  if str(ROOT) not in sys.path:
-      sys.path.insert(0, str(ROOT))
-
-  from src.core.graph import get_workflow  # E402 triggered here
-  ```
-
-- **Standard Policy**: `E402` (*Module level import not at top of file*) is permitted in `ignore` lists specifically to enable dynamic path resolution for standalone scripts.
+`E402` (*Module level import not at top of file*) is permitted in `ignore` lists only when standalone scripts must prepend `ROOT` to `sys.path` before importing from `src.*`. See [references/examples.md](./references/examples.md#dynamic-syspath-import-e402).
 
 ### C. Modern Python 3.14+ syntax (`UP`)
-
-Ruff's `UP` rules automatically modernize legacy Python idioms:
 
 - **Native Generics**: Use `list[T]`, `dict[K, V]`, `set[T]`, `tuple[T, ...]` instead of `typing.List` / `typing.Dict`.
 - **Pipe Union Syntax**: Use `A | B` instead of `Union[A, B]` or `Optional[A]`.
@@ -71,107 +59,21 @@ Ruff's `UP` rules automatically modernize legacy Python idioms:
 
 ## 4. Import sorting hierarchy (`I`)
 
-Imports must strictly adhere to the 5-tier standard grouping with exactly one blank line between sections:
-
-```python
-# 1. Future imports (if applicable)
-from __future__ import annotations
-
-# 2. Standard Library
-import os
-import sys
-from pathlib import Path
-from typing import Any
-
-# 3. Third-Party Libraries
-from langchain_core.documents import Document
-from pydantic import BaseModel, Field
-from rich.console import Console
-
-# 4. First-Party Package-Root Imports
-from src.core.graph import get_workflow
-from src.core.state import State
-from src.utils.helpers import load_yaml_file
-
-# 5. Local Submodule / Relative (Prohibited in src/ layout)
-```
-
-### Import conventions
-
-1. **Package-Root Imports**: Always import using absolute package roots (`from src.*`), never relative syntax (`from .` or `from ..`).
-2. **Alphabetical Ordering**: Symbols within each section must be sorted alphabetically.
-3. **Trailing Commas**: Multi-line imports must use parentheses with trailing commas for clean git diffs.
+1. **5-tier grouping**: Future, standard library, third-party, first-party (`from src.*`), separated by one blank line (no relative imports in `src/` layout). See [references/examples.md](./references/examples.md#5-tier-import-sorting-hierarchy-i).
+2. **Alphabetical Ordering**: Sort symbols alphabetically inside each section.
+3. **Trailing Commas**: Use parentheses with trailing commas on multi-line imports.
 
 ---
 
 ## 5. Standard CLI execution with `uv`
 
-Always execute Ruff using `uv` or `uvx` for fast, sandbox-safe execution:
-
-### Formatting runbooks
-
-- **Check Formatting (Read-Only / CI)**:
-
-  ```bash
-  uvx ruff format --check .
-  ```
-
-- **Apply Formatting**:
-
-  ```bash
-  uvx ruff format .
-  ```
-
-### Linting and auto-fix runbooks
-
-- **Run Lint Checks**:
-
-  ```bash
-  uvx ruff check .
-  ```
-
-- **Apply Safe Auto-Fixes**:
-
-  ```bash
-  uvx ruff check --fix .
-  ```
-
-- **Sort Imports Specifically**:
-
-  ```bash
-  uvx ruff check --select I --fix .
-  ```
+Run `uvx ruff format --check .`, `uvx ruff format .`, `uvx ruff check .`, `uvx ruff check --fix .`, and `uvx ruff check --select I --fix .`. See [references/examples.md](./references/examples.md#standard-cli-execution-with-uvx).
 
 ---
 
 ## 6. Production `pyproject.toml` blueprint
 
-Standard configuration block for modern projects:
-
-```toml
-[tool.ruff]
-target-version = "py314"
-line-length = 120
-
-[tool.ruff.lint]
-select = [
-    "E",    # pycodestyle errors
-    "W",    # pycodestyle warnings
-    "F",    # Pyflakes (F401, F841 strictly enforced)
-    "I",    # isort import sorting
-    "UP",   # pyupgrade (Python 3.14+ modernization)
-    "N",    # pep8-naming
-]
-ignore = [
-    "E402", # Module level import not at top (permits dynamic sys.path resolution)
-]
-
-[tool.ruff.lint.isort]
-combine-as-imports = true
-known-first-party = ["src"]
-```
-
-For the complete standalone configuration template, refer to [references/pyproject-template.toml](./references/pyproject-template.toml).
+Enable `target-version = "py314"`, `line-length = 120`, `select = ["E", "W", "F", "I", "UP", "N", "B", "SIM"]`, `ignore = ["E402"]`, and `known-first-party = ["src"]` from the standalone template [references/pyproject-template.toml](./references/pyproject-template.toml).
 
 ---
 
@@ -182,3 +84,8 @@ For the complete standalone configuration template, refer to [references/pyproje
 - [ ] `uvx ruff format --check .` passes with zero diffs
 - [ ] `uvx ruff check --select I .` passes with sorted, grouped imports
 - [ ] `uvx ruff check .` passes with zero lint errors
+
+## Related skills
+
+- [`coding-standards`](../coding-standards/SKILL.md): Python typing, layout, and backend conventions.
+- [`generate-run-tests`](../generate-run-tests/SKILL.md): wire Ruff checks into `run_tests.sh`.

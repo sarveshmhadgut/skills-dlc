@@ -1,8 +1,8 @@
 ---
 name: tdd
 description: >-
-  Test-driven red-green-refactor workflow for features and failing-first
-  regression tests for bugs. Use when asked for TDD or regression tests.
+  TDD red-green-refactor, regression tests, and root-cause debugging. Use when
+  writing tests, fixing bugs, or debugging flakes.
 ---
 
 # Test-driven development
@@ -39,11 +39,11 @@ Before writing the first test, confirm how the repository runs a single focused 
 
 ## Debugging and bisection (when cause is unknown)
 
-When a bug's root cause is unclear, stop patching guesses and isolate it systematically before entering `RED -> GREEN`:
+When a bug's root cause is unclear, stop patching guesses and isolate it systematically before entering `RED -> GREEN` (see [systematic-debugging.md](./references/systematic-debugging.md) for the full 4-phase root-cause guide and 3-fix architecture stop):
 
 1. **Stop the line & reproduce**: Freeze unrelated edits. Capture the exact command, input, error text, and smallest failing reproduction.
 2. **Trace non-reproducible bugs via a matrix**: Vary one axis at a time and record outcomes: environment/runtime version, input/data shape, timing/clock/timezone, leftover state/caches, and concurrency/ordering.
-3. **Bisect regressions**: When a working commit is known, automate narrowing with `git bisect`:
+3. **Bisect regressions**: When a working commit is known, automate narrowing with `git bisect` (ask the user for confirmation first, since `git bisect` moves `HEAD` and checks out historical commits):
 
    ```bash
    git bisect start <bad-ref> <good-ref>
@@ -60,3 +60,8 @@ Run the repository's discovered test command (for example, `uv run pytest <focus
 - [ ] Reported the failing-before (`RED`) test run and the exact failure output it produced (or why a test was impractical)
 - [ ] Reported the passing-after (`GREEN`) focused test run and nearby or full-suite validation after refactoring
 - [ ] For unknown-cause bugs, recorded the minimal reproduction, root cause, and `git bisect` result (with `git bisect reset` complete) before locking the regression test
+
+## Related skills
+
+- [`blast-radius`](../blast-radius/SKILL.md): verify impact outside the edited code before refactoring.
+- [`verification-before-completion`](../verification-before-completion/SKILL.md): require fresh test output before claiming done.

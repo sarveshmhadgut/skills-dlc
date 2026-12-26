@@ -53,6 +53,8 @@ Operational specification for resilient, stateful, and observable LangGraph work
 - **Fallback Payloads**: Trap network/timeout/HTTP 429 errors inside external tools and return `{"status": "error", "error": str(e)}` instead of crashing the graph.
 - **Section-Scoped Configs & Routing**: Partition `LLM` / `LOCAL_LLM` configs by section (`GENERATION`, `TITLE`, `SUMMARY`, `MEMORY`) via `get_llm_params(section, mode)` and pass `model_modes` in `config["configurable"]` with `model_mode` fallback.
 
+For offline golden datasets, grader calibration, and regression evaluation of graphs, see [`llm-evals`](../llm-evals/SKILL.md).
+
 ---
 
 ## Verification

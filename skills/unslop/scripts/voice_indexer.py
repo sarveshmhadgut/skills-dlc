@@ -136,6 +136,7 @@ def _strip_md_images_and_links(text: str) -> str:
     """Strip Markdown images and unwrap links with a single-pass stack."""
     n = len(text)
     removed = bytearray(n)
+    diff = [0] * (n + 1)
     escaped = bytearray(n)
     brackets: list[tuple[int, int, bool]] = []
     link_frames: list[tuple[int, int, int, bool, int]] = []
@@ -151,6 +152,7 @@ def _strip_md_images_and_links(text: str) -> str:
             continue
         if ch == "\n":
             brackets.clear()
+            link_frames.clear()
             closed_candidate = None
         elif ch == "[":
             is_image = pos > 0 and text[pos - 1] == "!" and not escaped[pos - 1]
@@ -174,13 +176,13 @@ def _strip_md_images_and_links(text: str) -> str:
                 start, close, paren_start, is_image, _ = frame
                 link_frames.pop()
                 if is_image:
-                    for idx in range(start, pos + 1):
-                        removed[idx] = 1
+                    diff[start] += 1
+                    diff[pos + 1] -= 1
                 else:
                     removed[start] = 1
                     removed[close] = 1
-                    for idx in range(paren_start, pos + 1):
-                        removed[idx] = 1
+                    diff[paren_start] += 1
+                    diff[pos + 1] -= 1
             else:
                 link_frames[-1] = (
                     frame[0],
@@ -195,9 +197,11 @@ def _strip_md_images_and_links(text: str) -> str:
         pos += 1
 
     out: list[str] = []
+    active = 0
     pos = 0
     while pos < n:
-        if removed[pos]:
+        active += diff[pos]
+        if active > 0 or removed[pos]:
             pos += 1
             continue
         if text[pos] == "\\" and pos + 1 < n and escaped[pos] and escaped[pos + 1]:
@@ -426,13 +430,15 @@ def _collect_doc_stats(text: str) -> dict[str, Any] | None:
 
 
 def _finite_float(value: Any, fallback: float, field: str) -> float:
-    """Return a finite float or raise ValueError on NaN/Inf/non-numeric fields."""
+    """Return a non-negative finite float or raise on NaN/Inf/negative/non-numeric fields."""
     raw = fallback if value is None else value
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         raise TypeError(f"Fingerprint field '{field}' must be numeric.")
     result = float(raw)
     if not math.isfinite(result):
         raise ValueError(f"Fingerprint field '{field}' must be finite.")
+    if result < 0:
+        raise ValueError(f"Fingerprint field '{field}' must be non-negative.")
     return result
 
 
@@ -693,11 +699,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if not args.fingerprint.is_file() or not args.draft.is_file():
-        print("ERROR: Fingerprint or draft path not found.", file=sys.stderr)
-        return 1
     if args.fingerprint.is_symlink() or args.draft.is_symlink():
         print("ERROR: Refusing to read symlinked input file.", file=sys.stderr)
+        return 1
+    if not args.fingerprint.is_file() or not args.draft.is_file():
+        print("ERROR: Fingerprint or draft path not found.", file=sys.stderr)
         return 1
     try:
         fingerprint = json.loads(_read_bounded_utf8(args.fingerprint))

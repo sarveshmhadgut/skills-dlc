@@ -7,10 +7,11 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 _RULE_CAP_BYTES: int = 24_000
 _RULE_WARN_BYTES: int = 20_000
-_MD_LINK: re.Pattern[str] = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+_RULE_MAX_READ_BYTES: int = 1_000_000
 _LOCAL_PATH: re.Pattern[str] = re.compile(
     r"(?:/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+)"
 )
@@ -34,16 +35,51 @@ def _strip_inline_code_spans(line: str) -> str:
     return _INLINE_CODE.sub("", line)
 
 
+def _extract_markdown_links(line: str) -> list[str]:
+    """Extract markdown link destinations with balanced parentheses."""
+    targets: list[str] = []
+    for match in re.finditer(r"\[[^\]]*\]\(", line):
+        start = match.end()
+        depth = 1
+        pos = start
+        while pos < len(line) and depth > 0:
+            ch = line[pos]
+            if ch == "\\" and pos + 1 < len(line):
+                pos += 2
+                continue
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            pos += 1
+        if depth == 0:
+            targets.append(line[start : pos - 1])
+    return targets
+
+
+def _path_exists_safe(base: Path, rel: str) -> bool:
+    """Return True if (base / rel) exists without raising OSError/RuntimeError."""
+    try:
+        return (base / rel).resolve().exists()
+    except (OSError, RuntimeError):
+        return False
+
+
 def scan_rule_file(path: Path) -> list[str]:
     """Audits AGENTS.md or GEMINI.md for size cap, frontmatter, and safety guardrails."""
     try:
-        raw_bytes: bytes = path.read_bytes()
-        text: str = raw_bytes.decode("utf-8")
+        size: int = path.stat().st_size
+        with path.open("rb") as handle:
+            raw_bytes: bytes = handle.read(_RULE_MAX_READ_BYTES + 1)
+        truncated = len(raw_bytes) > _RULE_MAX_READ_BYTES
+        decode_bytes = raw_bytes[:_RULE_MAX_READ_BYTES] if truncated else raw_bytes
+        text: str = decode_bytes.decode(
+            "utf-8", errors="replace" if truncated else "strict"
+        )
     except (OSError, UnicodeDecodeError) as exc:
         return [f"{path}:1: [READ] Could not read rule file: {exc}"]
 
     findings: list[str] = []
-    size: int = len(raw_bytes)
     if size >= _RULE_CAP_BYTES:
         findings.append(
             f"{path}:1: [RULE-SIZE] {size} bytes >= {_RULE_CAP_BYTES} byte cap (will be truncated)."
@@ -53,7 +89,8 @@ def scan_rule_file(path: Path) -> list[str]:
             f"{path}:1: [RULE-SIZE] {size} bytes approaching {_RULE_CAP_BYTES} byte cap."
         )
 
-    if text.lstrip().startswith(("---\n", "---\r\n")):
+    text_no_bom = text.removeprefix("\ufeff")
+    if text_no_bom.lstrip().startswith(("---\n", "---\r\n")):
         findings.append(
             f"{path}:1: [RULE-FORMAT] Standalone AGENTS.md/GEMINI.md should not have YAML frontmatter."
         )
@@ -114,14 +151,29 @@ def scan_readme(path: Path, repo_root: Path) -> list[str]:
                 continue
 
             if in_mermaid:
-                if stripped.startswith("%%{"):
-                    if not stripped.endswith("}%%"):
-                        in_mermaid_init = True
-                    continue
                 if in_mermaid_init:
-                    if stripped.endswith("}%%"):
+                    if "}%%" in stripped:
                         in_mermaid_init = False
+                        after_init = stripped.split("}%%", 1)[1].strip()
+                        if (
+                            after_init
+                            and not after_init.startswith("%%")
+                            and not mermaid_checked_header
+                        ):
+                            mermaid_checked_header = True
+                            if not after_init.startswith(_SUPPORTED_MERMAID):
+                                findings.append(
+                                    f"{path}:{line_number}: [MERMAID] Unsupported or malformed diagram header '{after_init}'."
+                                )
                     continue
+                if stripped.startswith("%%{"):
+                    if "}%%" not in stripped:
+                        in_mermaid_init = True
+                        continue
+                    after_init = stripped.split("}%%", 1)[1].strip()
+                    if not after_init:
+                        continue
+                    stripped = after_init
                 if (
                     not mermaid_checked_header
                     and stripped
@@ -144,23 +196,28 @@ def scan_readme(path: Path, repo_root: Path) -> list[str]:
             )
 
         line_without_code = _strip_inline_code_spans(line)
-        for match_link in _MD_LINK.finditer(line_without_code):
-            parts = match_link.group(1).strip().split()
-            if not parts:
+        for raw_target in _extract_markdown_links(line_without_code):
+            cleaned_target = re.sub(
+                r'\s+(?:"[^"]*"|\'[^\']*\')\s*$', "", raw_target.strip()
+            ).strip()
+            if cleaned_target.startswith("<") and cleaned_target.endswith(">"):
+                cleaned_target = cleaned_target[1:-1].strip()
+            if not cleaned_target:
                 continue
-            target = parts[0]
-            if target.startswith(("http://", "https://", "mailto:", "#", "file://")):
+            target = cleaned_target
+            if target.lower().startswith(
+                ("http://", "https://", "mailto:", "#", "file://")
+            ):
                 continue
-            relative_path = target.split("#", 1)[0]
+            relative_path = target.split("#", 1)[0].split("?", 1)[0]
             if not relative_path:
                 continue
-            resolved = (path.parent / relative_path).resolve()
-            unquoted = relative_path.replace("%20", " ")
+            decoded_path = unquote(relative_path)
             if (
-                not resolved.exists()
-                and not (repo_root / relative_path).exists()
-                and not (path.parent / unquoted).resolve().exists()
-                and not (repo_root / unquoted).exists()
+                not _path_exists_safe(path.parent, relative_path)
+                and not _path_exists_safe(repo_root, relative_path)
+                and not _path_exists_safe(path.parent, decoded_path)
+                and not _path_exists_safe(repo_root, decoded_path)
             ):
                 findings.append(
                     f"{path}:{line_number}: [DOCS-LINK] Broken local link '{target}'."
@@ -182,7 +239,53 @@ def scan_readme_standards(path: Path) -> list[str]:
         return [f"{path}:1: [READ] Could not read README: {exc}"]
 
     findings: list[str] = []
-    lower: str = text.lower()
+    lines: list[str] = text.splitlines()
+    outside_lines: list[str] = []
+    fence_char: str = ""
+    fence_length: int = 0
+    in_mermaid: bool = False
+    mermaid_start: int = 0
+    current_mermaid_lines: list[str] = []
+    mermaid_blocks: list[tuple[int, list[str]]] = []
+
+    for line_number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if fence_length == 0:
+            match = _FENCE_TOGGLE.match(stripped)
+            if match:
+                marker, info = match.group(1), match.group(2)
+                if marker[0] == "~" or "`" not in info:
+                    fence_char = marker[0]
+                    fence_length = len(marker)
+                    if _MERMAID_OPEN.match(info.strip()):
+                        in_mermaid = True
+                        mermaid_start = line_number
+                        current_mermaid_lines = []
+                    else:
+                        in_mermaid = False
+                    continue
+            outside_lines.append(line)
+        else:
+            close_match = re.match(
+                r"^(" + re.escape(fence_char) + r"{" + str(fence_length) + r",})\s*$",
+                stripped,
+            )
+            if close_match:
+                if in_mermaid:
+                    mermaid_blocks.append((mermaid_start, current_mermaid_lines))
+                fence_char = ""
+                fence_length = 0
+                in_mermaid = False
+                current_mermaid_lines = []
+                continue
+            if in_mermaid:
+                current_mermaid_lines.append(line)
+
+    if in_mermaid:
+        mermaid_blocks.append((mermaid_start, current_mermaid_lines))
+
+    outside_text: str = "\n".join(outside_lines)
+    lower: str = outside_text.lower()
 
     required_markers: tuple[tuple[str, str], ...] = (
         ("what makes it interesting", "What Makes It Interesting"),
@@ -196,48 +299,13 @@ def scan_readme_standards(path: Path) -> list[str]:
             findings.append(f"{path}:1: [README-STANDARDS] Missing '{label}' section.")
 
     if not re.search(
-        r"\|\s*Component\s*\|\s*Technology\s*\|\s*Role\s*\|", text, re.IGNORECASE
+        r"\|\s*Component\s*\|\s*Technology\s*\|\s*Role\s*\|",
+        outside_text,
+        re.IGNORECASE,
     ):
         findings.append(
             f"{path}:1: [README-STANDARDS] Missing 'Component | Technology | Role' Tech Stack table."
         )
-
-    lines: list[str] = text.splitlines()
-    fence_length: int = 0
-    in_mermaid: bool = False
-    mermaid_start: int = 0
-    current_mermaid_lines: list[str] = []
-    mermaid_blocks: list[tuple[int, list[str]]] = []
-
-    for line_number, line in enumerate(lines, start=1):
-        stripped = line.strip()
-        if fence_length == 0:
-            match = _FENCE_TOGGLE.match(stripped)
-            if match:
-                backticks, info = match.group(1), match.group(2)
-                if "`" not in info:
-                    fence_length = len(backticks)
-                    if _MERMAID_OPEN.match(info.strip()):
-                        in_mermaid = True
-                        mermaid_start = line_number
-                        current_mermaid_lines = []
-                    else:
-                        in_mermaid = False
-                    continue
-        else:
-            close_match = re.match(r"^(`{" + str(fence_length) + r",})\s*$", stripped)
-            if close_match:
-                if in_mermaid:
-                    mermaid_blocks.append((mermaid_start, current_mermaid_lines))
-                fence_length = 0
-                in_mermaid = False
-                current_mermaid_lines = []
-                continue
-            if in_mermaid:
-                current_mermaid_lines.append(line)
-
-    if in_mermaid:
-        mermaid_blocks.append((mermaid_start, current_mermaid_lines))
 
     for start_line, block_lines in mermaid_blocks:
         block_content = "\n".join(block_lines).lower()

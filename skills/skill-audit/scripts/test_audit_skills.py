@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 from audit_skills import (
     HARDCODED_PATH_RE,
     audit_directory_hygiene,
@@ -695,6 +701,87 @@ def test_audit_scripts_scans_shadow_audit_skills_and_sc001_patterns(
     assert "Bare pi" + "p install" in messages
     assert "Sensitive dotfile access" in messages
     assert "Prompt-injection directive" in messages
+
+
+def test_audit_vault_non_utf8_canvas_emits_vl004(tmp_path: Path) -> None:
+    """Non-UTF-8 canvas files emit VL004 instead of crashing."""
+    skill_dir = tmp_path / "skills" / "demo-skill"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: demo-skill\ndescription: Short desc.\n---\n# Demo\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "Catalog").mkdir()
+    (tmp_path / "Catalog" / "demo-skill.md").write_text(
+        '---\ndescription: "Short desc."\nsource: skills/demo-skill/SKILL.md\n---\n![[skills/demo-skill/SKILL]]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "Welcome.md").write_text(
+        "## Skills (1 Active Skills)\n", encoding="utf-8"
+    )
+    (tmp_path / "skills" / "README.md").write_text("# Skills\n", encoding="utf-8")
+    (tmp_path / "Skills Architecture.canvas").write_bytes(b"\xff\xfe\x00")
+
+    findings = audit_vault(
+        tmp_path, [skill_dir], {"demo-skill": {"description": "Short desc."}}
+    )
+    assert any(
+        f.code == "VL004" and "Could not read or parse canvas file" in f.message
+        for f in findings
+    )
+
+
+def test_discover_skills_and_main_handle_missing_root(tmp_path: Path) -> None:
+    """discover_skills returns [] and main returns 1 for a missing root path."""
+    missing = tmp_path / "does-not-exist"
+    assert discover_skills(missing, None) == []
+    assert main([str(missing)]) == 1
+
+
+def test_parse_frontmatter_block_keep_comments_and_mismatched_quotes() -> None:
+    """parse_frontmatter supports >+/|+, strips inline comments, and preserves mismatched quotes."""
+    text = (
+        "---\n"
+        "name: demo-skill # inline comment\n"
+        'description: "a" "b"\n'
+        "folded: >+\n"
+        "  one\n"
+        "  two\n"
+        "literal: |+\n"
+        "  three\n"
+        "  four\n"
+        "---\n"
+        "# Body\n"
+    )
+
+    parsed = parse_frontmatter(text)
+
+    assert parsed == {
+        "name": "demo-skill",
+        "description": '"a" "b"',
+        "folded": "one two",
+        "literal": "three four",
+    }
+
+
+def test_audit_scripts_detects_multiline_subprocess_and_os_environ_secret(
+    tmp_path: Path,
+) -> None:
+    """audit_scripts detects multi-line subprocess shell=True and os.environ secret reads."""
+    skill_dir = tmp_path / "demo-skill"
+    scripts_dir = skill_dir / "scripts"
+    scripts_dir.mkdir(parents=True)
+    env_expr = "os." + "environ['AUTH_TOKEN']"
+    sub_expr = "sub" + "process.run(\n    ['echo', tok],\n    sh" + "ell=True,\n)\n"
+    (scripts_dir / "bad.py").write_text(
+        f"import os\nimport subprocess\ntok = {env_expr}\n{sub_expr}",
+        encoding="utf-8",
+    )
+
+    findings = audit_scripts(skill_dir)
+    messages = "\n".join(f.message for f in findings)
+    assert "Unsafe shell execution" in messages
+    assert "Sensitive dotfile access" in messages
 
 
 __all__: list[str] = []

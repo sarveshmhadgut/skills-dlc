@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+[[ -n "${HOME:-}" && "${HOME}" == /* && "${HOME}" != "/" ]] || { echo "ERROR: HOME must be a non-root absolute path." >&2; exit 1; }
+
 # ANSI Color Codes
 GREEN='\033[0;32m'
 BLUE='\033[0;34m'
@@ -59,25 +61,25 @@ for arg in "$@"; do
             exit 0
             ;;
         *)
-            printf '%bUnknown option: %s%b\n' "${RED}" "${arg}" "${NC}"
-            print_usage
+            printf '%bUnknown option: %s%b\n' "${RED}" "${arg}" "${NC}" >&2
+            print_usage >&2
             exit 1
             ;;
     esac
 done
 
-echo -e "\n${BOLD}${BLUE}====================================================${NC}"
-echo -e "${BOLD}${BLUE}       CENTRALIZED SKILLS SYNCHRONIZER              ${NC}"
-echo -e "${BOLD}${BLUE}====================================================${NC}"
-echo -e "Source: ${BOLD}$SCRIPT_DIR${NC}"
-echo -e "Targets: ${BOLD}${TARGET_DIRS[*]}${NC}\n"
+printf '\n%b%b====================================================%b\n' "${BOLD}" "${BLUE}" "${NC}"
+printf '%b%b       CENTRALIZED SKILLS SYNCHRONIZER              %b\n' "${BOLD}" "${BLUE}" "${NC}"
+printf '%b%b====================================================%b\n' "${BOLD}" "${BLUE}" "${NC}"
+printf 'Source: %b%s%b\n' "${BOLD}" "$SCRIPT_DIR" "${NC}"
+printf 'Targets: %b%s%b\n\n' "${BOLD}" "${TARGET_DIRS[*]}" "${NC}"
 
 SYNCED_COUNT=0
 EXISTING_COUNT=0
 SKIPPED_COUNT=0
 
 for TARGET_DIR in "${TARGET_DIRS[@]}"; do
-    echo -e "${BOLD}Target: $TARGET_DIR${NC}"
+    printf '%bTarget: %s%b\n' "${BOLD}" "$TARGET_DIR" "${NC}"
 
     if [ ! -d "$TARGET_DIR" ]; then
         if [ "$STATUS_ONLY" = true ]; then
@@ -100,7 +102,7 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
 
     for item in "$SCRIPT_DIR"/*; do
         if [ -L "$item" ]; then
-            printf '  %b!%b %s -> Skipped symlinked skill directory\n' "${YELLOW}" "${NC}" "$(basename "$item")"
+            printf '  %b!%b %s -> Skipped symlinked skill directory\n' "${YELLOW}" "${NC}" "$(basename -- "$item")"
             SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
             continue
         fi
@@ -108,7 +110,7 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
             continue
         fi
 
-        skill_name="$(basename "$item")"
+        skill_name="$(basename -- "$item")"
         skill_file="$item/SKILL.md"
 
         # Only process directories that contain a valid non-symlink SKILL.md
@@ -118,15 +120,24 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
 
         target_path="$TARGET_DIR/$skill_name"
         COLLISION=false
+        prev_symlink_target=""
 
         if [ -L "$target_path" ]; then
-            current_target="$(readlink "$target_path")"
-            if [ "$current_target" = "$item" ]; then
+            current_target="$(readlink -- "$target_path")" || current_target=""
+            if [ -z "$current_target" ]; then
+                printf '  %b!%b %b%s%b -> Symlink disappeared or unreadable\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
+                COLLISION=true
+                if [ "$STATUS_ONLY" = true ]; then
+                    SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+                    continue
+                fi
+            elif [ "$current_target" = "$item" ]; then
                 printf '  %b✔%b %b%s%b -> Already synced\n' "${GREEN}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
                 EXISTING_COUNT=$((EXISTING_COUNT + 1))
                 continue
             else
                 printf '  %b!%b %b%s%b -> Points to different target (%s)\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}" "$current_target"
+                prev_symlink_target="$current_target"
                 COLLISION=true
                 if [ "$STATUS_ONLY" = true ]; then
                     SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
@@ -144,7 +155,7 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
                 SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
                 continue
             fi
-        elif [ -e "$target_path" ]; then
+        elif [ -f "$target_path" ]; then
             COLLISION=true
             if [ "$FORCE" = true ]; then
                 printf '  %b!%b %b%s%b -> Exists as regular file in target (will be replaced with --force)\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
@@ -155,10 +166,21 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
                 SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
                 continue
             fi
+        elif [ -e "$target_path" ]; then
+            COLLISION=true
+            if [ "$FORCE" = true ]; then
+                printf '  %b!%b %b%s%b -> Exists as special file in target (will be replaced with --force)\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
+            else
+                printf '  %b!%b %b%s%b -> Exists as special file in target (skipped; use --force to replace)\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
+            fi
+            if [ "$STATUS_ONLY" = true ]; then
+                SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+                continue
+            fi
         fi
 
         if [ "$STATUS_ONLY" = true ]; then
-            echo -e "  ${RED}✗${NC} ${BOLD}$skill_name${NC} -> Not linked"
+            printf '  %b✗%b %b%s%b -> Not linked\n' "${RED}" "${NC}" "${BOLD}" "$skill_name" "${NC}"
             SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
             continue
         fi
@@ -175,32 +197,58 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
             else
                 if [ "$YES" != true ]; then
                     if [ ! -t 0 ]; then
-                        echo -e "  ${RED}✗${NC} Refusing to remove $target_path in non-interactive mode without --yes."
+                        printf '  %b✗%b Refusing to replace %s in non-interactive mode without --yes.\n' "${RED}" "${NC}" "$target_path"
                         SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
                         continue
                     fi
-                    read -r -p "  Replace existing target $target_path? [y/N] " confirm
+                    confirm=""
+                    read -r -p "  Replace existing target $target_path? [y/N] " confirm || confirm=""
                     if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
                         printf '  %b!%b Skipped replacing %s\n' "${YELLOW}" "${NC}" "$target_path"
                         SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
                         continue
                     fi
                 fi
+                backup_moved=false
+                backup_dir=""
+                backup_item=""
                 if [ ! -L "$target_path" ] && [ -e "$target_path" ]; then
                     backup_root="${HOME}/.cache/skills-dlc-backups"
-                    mkdir -p "$backup_root"
-                    backup_dir="$(mktemp -d "${backup_root}/${skill_name}.bak.XXXXXX")"
-                    if ! mv -- "$target_path" "$backup_dir/"; then
-                        rmdir "$backup_dir" 2>/dev/null || true
-                        printf '  %b✗%b Failed to back up %s\n' "${RED}" "${NC}" "$target_path"
+                    if [ -L "$backup_root" ] || { [ -e "$backup_root" ] && [ ! -d "$backup_root" ]; }; then
+                        printf '  %b✗%b Refusing to use unsafe backup root: %s\n' "${RED}" "${NC}" "$backup_root" >&2
                         SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
                         continue
                     fi
+                    # Only restrict mode on skills-dlc-backups itself, not parent ~/.cache.
+                    # shellcheck disable=SC2174
+                    mkdir -p -m 700 "$backup_root"
+                    backup_dir="$(mktemp -d "${backup_root}/${skill_name}.bak.XXXXXX")"
+                    if ! mv -- "$target_path" "$backup_dir/"; then
+                        rmdir -- "$backup_dir" 2>/dev/null || true
+                        printf '  %b✗%b Failed to back up %s\n' "${RED}" "${NC}" "$target_path" >&2
+                        SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+                        continue
+                    fi
+                    backup_moved=true
+                    backup_item="$backup_dir/$skill_name"
                     printf '  %bi%b Backed up existing target to %s\n' "${BLUE}" "${NC}" "$backup_dir"
                 elif [ -L "$target_path" ]; then
                     rm -f -- "$target_path"
                 fi
-                ln -sfn "$item" "$target_path"
+                if ! ln -sfn -- "$item" "$target_path"; then
+                    printf '  %b✗%b Failed to link %s -> %s; attempting rollback\n' "${RED}" "${NC}" "$target_path" "$item" >&2
+                    if [ "$backup_moved" = true ] && [ -e "$backup_item" ]; then
+                        if mv -- "$backup_item" "$target_path"; then
+                            rmdir -- "$backup_dir" 2>/dev/null || true
+                        else
+                            printf '  %b✗%b Rollback failed; original target remains in %s\n' "${RED}" "${NC}" "$backup_item" >&2
+                        fi
+                    elif [ -n "$prev_symlink_target" ]; then
+                        ln -sfn -- "$prev_symlink_target" "$target_path" || printf '  %b✗%b Rollback failed; previous symlink target was %s\n' "${RED}" "${NC}" "$prev_symlink_target" >&2
+                    fi
+                    SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
+                    continue
+                fi
                 printf '  %b✔%b Replaced target and linked: %b%s%b -> %s\n' "${GREEN}" "${NC}" "${BOLD}" "$skill_name" "${NC}" "$target_path"
                 SYNCED_COUNT=$((SYNCED_COUNT + 1))
             fi
@@ -211,19 +259,19 @@ for TARGET_DIR in "${TARGET_DIRS[@]}"; do
             printf '  %b[DRY-RUN]%b Would link: %b%s%b -> %s\n' "${YELLOW}" "${NC}" "${BOLD}" "$skill_name" "${NC}" "$item"
             SYNCED_COUNT=$((SYNCED_COUNT + 1))
         else
-            ln -sfn "$item" "$target_path"
+            ln -sfn -- "$item" "$target_path"
             printf '  %b✔%b Linked: %b%s%b -> %s\n' "${GREEN}" "${NC}" "${BOLD}" "$skill_name" "${NC}" "$target_path"
             SYNCED_COUNT=$((SYNCED_COUNT + 1))
         fi
     done
 done
 
-echo -e "\n${BOLD}${BLUE}----------------------------------------------------${NC}"
+printf '\n%b%b----------------------------------------------------%b\n' "${BOLD}" "${BLUE}" "${NC}"
 if [ "$STATUS_ONLY" = true ]; then
-    echo -e "Status summary: ${GREEN}$EXISTING_COUNT synced${NC}, ${RED}$SKIPPED_COUNT unlinked${NC}"
+    printf 'Status summary: %b%d synced%b, %b%d unlinked%b\n' "${GREEN}" "$EXISTING_COUNT" "${NC}" "${RED}" "$SKIPPED_COUNT" "${NC}"
 elif [ "$DRY_RUN" = true ]; then
-    echo -e "Dry run summary: ${YELLOW}$SYNCED_COUNT to link${NC}, ${GREEN}$EXISTING_COUNT already synced${NC}, ${YELLOW}$SKIPPED_COUNT skipped${NC}"
+    printf 'Dry run summary: %b%d to link%b, %b%d already synced%b, %b%d skipped%b\n' "${YELLOW}" "$SYNCED_COUNT" "${NC}" "${GREEN}" "$EXISTING_COUNT" "${NC}" "${YELLOW}" "$SKIPPED_COUNT" "${NC}"
 else
-    echo -e "Sync complete: ${GREEN}$SYNCED_COUNT linked/updated${NC}, ${GREEN}$EXISTING_COUNT already synced${NC}, ${YELLOW}$SKIPPED_COUNT skipped${NC}"
+    printf 'Sync complete: %b%d linked/updated%b, %b%d already synced%b, %b%d skipped%b\n' "${GREEN}" "$SYNCED_COUNT" "${NC}" "${GREEN}" "$EXISTING_COUNT" "${NC}" "${YELLOW}" "$SKIPPED_COUNT" "${NC}"
 fi
-echo -e "${BOLD}${BLUE}====================================================${NC}\n"
+printf '%b%b====================================================%b\n\n' "${BOLD}" "${BLUE}" "${NC}"

@@ -112,3 +112,7 @@ For ready-to-use Dockerfile templates and `.dockerignore` configurations, refer 
 - [ ] `HEALTHCHECK` and `dumb-init`/`tini` `ENTRYPOINT` are configured for signal handling
 - [ ] `.dockerignore` excludes `.env`, `.venv`, caches, and VCS metadata
 - [ ] Image builds reproducibly with `uv sync --frozen --no-dev`
+
+## Related skills
+
+- [`docker-image-creation`](../docker-image-creation/SKILL.md): build, tag, CVE-scan, and smoke-test hardened images.

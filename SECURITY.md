@@ -21,7 +21,7 @@ Do **not** open a public issue for security vulnerabilities, credential leaks, o
 
 - Never inspect, commit, log, or upload `.env` files or secret stores.
 - Use mock placeholder keys (`goofy-ahh-<service>-key`) in tests and CI examples.
-- Automated secret scanning (`gitleaks/gitleaks-action`) runs on pushes and pull requests in `.github/workflows/validate.yml`.
+- Automated secret scanning (`gitleaks/gitleaks-action`) runs on pushes to `[main, master]` and on pull requests in `.github/workflows/validate.yml`.
 
 ## Response expectations
 

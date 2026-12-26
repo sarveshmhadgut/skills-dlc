@@ -10,12 +10,16 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 FIXTURES_PATH = SCRIPTS_DIR / "fixtures.json"
 
 
-def load_fixtures() -> list[dict[str, Any]]:
+def load_fixtures(fixtures_path: Path | None = None) -> list[dict[str, Any]]:
     """Load prompt evaluation fixtures from fixtures.json."""
-    data = json.loads(FIXTURES_PATH.read_text(encoding="utf-8"))
+    target = FIXTURES_PATH if fixtures_path is None else fixtures_path
+    data = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(data, list):
         raise TypeError("fixtures.json must contain a list of fixture objects")
-    return [item for item in data if isinstance(item, dict)]
+    for idx, item in enumerate(data):
+        if not isinstance(item, dict):
+            raise TypeError(f"fixtures.json[{idx}] must be a fixture object")
+    return data
 
 
 def validate_ask_question_args(args: dict[str, Any]) -> list[str]:
@@ -46,10 +50,14 @@ def validate_ask_question_args(args: dict[str, Any]) -> list[str]:
             continue
         seen: set[str] = set()
         for opt in options:
-            if opt in seen:
+            normalized = opt.strip().lower()
+            if not normalized:
+                errors.append(f"question[{idx}] contains empty option")
+                continue
+            if normalized in seen:
                 errors.append(f"question[{idx}] has duplicate option '{opt}'")
-            seen.add(opt)
-            if opt.strip().lower() == "skip":
+            seen.add(normalized)
+            if normalized == "skip":
                 errors.append(f"question[{idx}] contains forbidden 'Skip' option")
     return errors
 
@@ -154,6 +162,35 @@ def test_validate_ask_question_args_rejects_non_bool_multi_select() -> None:
     }
     errors = validate_ask_question_args(payload)
     assert any("is_multi_select=true" in err for err in errors)
+
+
+def test_validate_ask_question_args_empty_and_normalized_duplicates() -> None:
+    """Empty/whitespace options and case/whitespace-insensitive duplicates are rejected."""
+    payload: dict[str, Any] = {
+        "questions": [
+            {
+                "question": "Select updates",
+                "is_multi_select": True,
+                "options": ["  ", "Alpha", "  alpha  "],
+            }
+        ]
+    }
+    errors = validate_ask_question_args(payload)
+    joined = "\n".join(errors)
+    assert "empty option" in joined
+    assert "duplicate option '  alpha  '" in joined
+
+
+def test_load_fixtures_rejects_non_dict_entries(tmp_path: Path) -> None:
+    """load_fixtures raises TypeError when any entry is not a JSON object."""
+    bad_fixtures = tmp_path / "fixtures.json"
+    bad_fixtures.write_text('[{"id": "a"}, "not-an-object"]', encoding="utf-8")
+    try:
+        load_fixtures(bad_fixtures)
+    except TypeError as exc:
+        assert "fixture object" in str(exc)
+    else:
+        raise AssertionError("Expected TypeError for non-dict fixture entry")
 
 
 __all__: list[str] = ["load_fixtures", "validate_ask_question_args"]

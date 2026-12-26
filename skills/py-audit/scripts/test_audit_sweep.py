@@ -294,4 +294,121 @@ def test_scoped_auditor_dotted_import_default_shadow_try_else_walrus_and_getattr
     )
 
 
+def test_scoped_auditor_shadowing_lambda_loop_def_with_comp_and_trystar(
+    tmp_path: Path,
+) -> None:
+    """Shadowed names in lambda, loop, def, class, with, comprehension, and try* do not false-positive."""
+    shadowed = tmp_path / "shadowed.py"
+    ev = "ev" + "al"
+    shadowed.write_text(
+        f"fn = lambda {ev}: {ev}('1')\n"
+        f"def loop_fn(items: list[object]) -> None:\n"
+        f"    for {ev} in items:\n"
+        f"        {ev}('1')\n"
+        f"    _ = [{ev}('1') for {ev} in items]\n"
+        f"def with_fn(ctx: object) -> None:\n"
+        f"    with ctx as {ev}:\n"
+        f"        {ev}('1')\n"
+        f"def def_outer() -> object:\n"
+        f"    def {ev}(x: str) -> str:\n"
+        f"        return x\n"
+        f"    return {ev}('1')\n"
+        f"def class_outer() -> object:\n"
+        f"    class {ev}:\n"
+        f"        pass\n"
+        f"    return {ev}()\n"
+        f"def trystar_fn() -> None:\n"
+        f"    try:\n"
+        f"        {ev} = str\n"
+        f"        {ev}('1')\n"
+        f"    except* ValueError:\n"
+        f"        pass\n\n"
+        '__all__: list[str] = ["class_outer", "def_outer", "fn", "loop_fn", "trystar_fn", "with_fn"]\n',
+        encoding="utf-8",
+    )
+    assert scan_file(shadowed) == []
+
+
+def test_scan_file_yaml_star_positional_loader_typing_and_exports(
+    tmp_path: Path,
+) -> None:
+    """Flag yaml wildcard unsafe calls, bare __all__, augassign subscript, typing.*, and allow positional SafeLoader."""
+    yaml_star = tmp_path / "yaml_star.py"
+    yaml_star.write_text(
+        "from yaml import *\n\n"
+        "def bad_loads(raw: str) -> object:\n"
+        "    load(raw)\n"
+        "    unsafe_load(raw)\n"
+        "    full_load(raw)\n"
+        "    return load_all(raw)\n\n"
+        '__all__: list[str] = ["bad_loads"]\n',
+        encoding="utf-8",
+    )
+    yaml_tags = "\n".join(scan_file(yaml_star))
+    assert "Unsafe YAML loader call" in yaml_tags
+    assert "yaml." + "unsafe_load()" in yaml_tags
+    assert "yaml." + "full_load()" in yaml_tags
+    assert "yaml." + "load_all()" in yaml_tags
+
+    pos_safe = tmp_path / "pos_safe.py"
+    pos_safe.write_text(
+        "import yaml\n\n"
+        "def ok(raw: str) -> object:\n"
+        "    return yaml." + "load(raw, yaml.SafeLoader)\n\n"
+        '__all__: list[str] = ["ok"]\n',
+        encoding="utf-8",
+    )
+    assert scan_file(pos_safe) == []
+
+    bare_all = tmp_path / "bare_all.py"
+    bare_all.write_text(
+        "x: int = 1\n__all__: list[str]\n",
+        encoding="utf-8",
+    )
+    assert "[EXPORTS] Missing __all__ declaration." in "\n".join(scan_file(bare_all))
+
+    aug_sub = tmp_path / "aug_sub.py"
+    aug_sub.write_text(
+        "def bump(config: dict[str, int]) -> None:\n"
+        '    config["n"] += 1\n\n'
+        '__all__: list[str] = ["bump"]\n',
+        encoding="utf-8",
+    )
+    assert "[DEFENSIVE]" in "\n".join(scan_file(aug_sub))
+
+    typing_attr = tmp_path / "typing_attr.py"
+    typing_attr.write_text(
+        "import typing\n"
+        "import typing as t\n\n"
+        "def fn(a: typing.Optional[str], b: t.List[int]) -> None:\n"
+        "    _ = (a, b)\n\n"
+        '__all__: list[str] = ["fn"]\n',
+        encoding="utf-8",
+    )
+    typing_findings = [f for f in scan_file(typing_attr) if "[TYPING]" in f]
+    assert len(typing_findings) == 2
+
+
+def test_main_skips_git_node_modules_and_symlinks(tmp_path: Path) -> None:
+    """main() skips .git, node_modules, and symlinked .py files during directory scans."""
+    good = tmp_path / "good.py"
+    good.write_text('x: int = 1\n__all__: list[str] = ["x"]\n', encoding="utf-8")
+
+    git_dir = tmp_path / ".git"
+    git_dir.mkdir()
+    (git_dir / "bad.py").write_text("y = 1\n", encoding="utf-8")
+
+    nm_dir = tmp_path / "node_modules"
+    nm_dir.mkdir()
+    (nm_dir / "bad.py").write_text("y = 1\n", encoding="utf-8")
+
+    outside = tmp_path.parent / f"{tmp_path.name}_outside.py"
+    outside.write_text("z = 1\n", encoding="utf-8")
+    try:
+        (tmp_path / "link.py").symlink_to(outside)
+        assert main([str(tmp_path), "--strict"]) == 0
+    finally:
+        outside.unlink(missing_ok=True)
+
+
 __all__: list[str] = []

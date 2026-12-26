@@ -2,12 +2,15 @@
 .DS_Store
 .AppleDouble
 .LSOverride
+._*
 
 # Secrets & Environment
 .env
 .env.*
 *.env
+*.env.*
 !.env.example
+.envrc
 *.pem
 *.key
 *.p12
@@ -20,22 +23,33 @@ id_ed25519*
 .pypirc
 .aws/
 .ssh/
+.kube/
+.gnupg/
+.git-credentials
+.htpasswd
 credentials.json
+client_secret*.json
 service-account*.json
 .docker/config.json
+.terraform/
 *.tfvars
 *.tfstate*
 
 # Local Databases
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
 
 # Obsidian local workspace state
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 
 # Python & Tooling Caches
+node_modules/
 __pycache__/
 *.py[cod]
 .venv/

@@ -53,3 +53,10 @@ Format: `<type>[optional scope]: <description>`
 - [ ] `.python-version` matches local and CI Python versions
 - [ ] Format, lint, type-check, and `pytest` gates run on every PR
 - [ ] Workflow configs live in `.github/workflows/` and pass cleanly
+
+## Related skills
+
+- [`cicd-audit`](../cicd-audit/SKILL.md): audit action pins, permissions, and container hygiene.
+- [`incident-rollback`](../incident-rollback/SKILL.md): roll back bad deploys safely after release.
+- [`generate-run-tests`](../generate-run-tests/SKILL.md): mirror CI checks in local `run_tests.sh`.
+- [`ruff-conventions`](../ruff-conventions/SKILL.md): keep CI lint and format checks aligned.

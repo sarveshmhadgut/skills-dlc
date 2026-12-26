@@ -228,11 +228,16 @@ def test_scan_workflow_quoted_run_comments_and_escaped_quotes(tmp_path: Path) ->
         "  test:\n"
         "    steps:\n"
         "      - run: 'echo a # b'\n"
+        "        env:\n"
+        "          MSG: ${{ github.event.issue.title }}\n"
         '      - run: "echo \\\\\\""\n'
+        "        env:\n"
+        "          OTHER: ${{ github.event.issue.title }}\n"
         "      - uses: owner/action@main\n",
         encoding="utf-8",
     )
     tags = "\n".join(scan_workflow(wf))
+    assert "[CI-INJECTION]" not in tags
     assert "[CI-PIN]" in tags
     assert "owner/action@main" in tags
 
@@ -275,6 +280,98 @@ def test_dockerignore_normalizes_dot_slash_and_uses_case_sensitive_matches(
     di = tmp_path / ".dockerignore.case"
     di.write_text("./" + ".env\n./.git/\n./.venv\n", encoding="utf-8")
     assert scan_dockerignore(di) == []
+
+
+def test_scan_workflow_quoted_perms_uses_comments_and_events(tmp_path: Path) -> None:
+    """Quoted permission keys, quoted uses:, comment |, comment pull_request_target, and extra untrusted events."""
+    wf_flow = tmp_path / "flow.yml"
+    wf_flow.write_text(
+        "permissions: {'contents': 'write'}\n"
+        "on: push # not pull_request_target\n"
+        "# pull_request_target\n"
+        "jobs:\n"
+        "  test:\n"
+        "    steps:\n"
+        '      - uses: "actions/checkout@v4"\n'
+        '      - uses: "./.github/actions/local"\n'
+        "      - run: echo ok # |\n"
+        "        env:\n"
+        "          VAL: ${{ github.event.release.body }}\n",
+        encoding="utf-8",
+    )
+    flow_tags = "\n".join(scan_workflow(wf_flow))
+    assert "Broad write permission in flow map" in flow_tags
+    assert "[CI-TRIGGER]" not in flow_tags
+    assert "[CI-PIN] Action 'actions/checkout@v4'" in flow_tags
+    assert "./.github/actions/local" not in flow_tags
+    assert "[CI-INJECTION]" not in flow_tags
+
+    wf_block = tmp_path / "block.yml"
+    wf_block.write_text(
+        "permissions:\n"
+        "  'contents': 'write'\n"
+        "jobs:\n"
+        "  test:\n"
+        "    steps:\n"
+        "      - run: |\n"
+        "          echo ${{ github.event.pull_request_review_comment.body }}\n"
+        "          echo ${{ github.event.review_comment.body }}\n"
+        "          echo ${{ github.event.commit_comment.body }}\n"
+        "          echo ${{ github.event.pull_request_review.body }}\n"
+        "          echo ${{ github.event.discussion_comment.body }}\n"
+        "          echo ${{ github.event.release.name }}\n",
+        encoding="utf-8",
+    )
+    block_findings = scan_workflow(wf_block)
+    assert any("Broad write permission" in f for f in block_findings)
+    assert sum("[CI-INJECTION]" in f for f in block_findings) == 6
+
+
+def test_scan_dockerfile_continued_from_registry_port_and_init_entrypoint(
+    tmp_path: Path,
+) -> None:
+    """Continued FROM reports start line, port-qualified untagged images are flagged, and RUN-only init fails."""
+    df = tmp_path / "Dockerfile.port"
+    df.write_text(
+        "FROM --platform=linux/amd64 \\\n"
+        "  localhost:5000/myorg/app\n"
+        "RUN apt-get update && apt-get install -y tini\n"
+        "USER appuser\n"
+        "HEALTHCHECK CMD true\n"
+        'CMD ["python"]\n',
+        encoding="utf-8",
+    )
+    tags = "\n".join(scan_dockerfile(df))
+    assert (
+        ":1: [DOCKER] Base image 'localhost:5000/myorg/app' lacks explicit tag" in tags
+    )
+    assert "Missing PID 1 init wrapper" in tags
+
+    df_tagged = tmp_path / "Dockerfile.port_tagged"
+    df_tagged.write_text(
+        "FROM localhost:5000/myorg/app:1.0\n"
+        "USER appuser\n"
+        "HEALTHCHECK CMD true\n"
+        'ENTRYPOINT ["tini", "--"]\n',
+        encoding="utf-8",
+    )
+    assert scan_dockerfile(df_tagged) == []
+
+
+def test_scan_dockerignore_segment_aware_matching(tmp_path: Path) -> None:
+    """Single * does not cross /, while ** matches nested paths."""
+    slash_env = "/" + ".env"
+    di_single = tmp_path / ".dockerignore.single"
+    di_single.write_text(f"*.env\n!sub{slash_env}\n.git\n.venv\n", encoding="utf-8")
+    assert scan_dockerignore(di_single) == []
+
+    di_nested = tmp_path / ".dockerignore.nested"
+    di_nested.write_text(
+        f"**{slash_env}\n!sub{slash_env}\n.git\n.venv\n", encoding="utf-8"
+    )
+    assert "Negation re-includes '.env' file." in "\n".join(
+        scan_dockerignore(di_nested)
+    )
 
 
 __all__: list[str] = []

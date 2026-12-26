@@ -1,8 +1,8 @@
 ---
 name: macos-app-uninstallation
 description: >-
-  Completely uninstall macOS apps and remove leftover binaries, data dirs, caches,
-  plists, containers, and saved states. Use when deleting or purging macOS apps.
+  Uninstalls macOS apps and removes leftover binaries, caches, plists, and
+  containers. Use when deleting or purging macOS apps.
 ---
 
 # Complete macOS application uninstallation standard
@@ -109,3 +109,7 @@ Before or alongside removing files, clean up macOS system registrations so no or
 - [ ] App bundle, `~/Library` caches, preferences, plists, and containers removed
 - [ ] User documents/downloads preserved unless explicitly requested
 - [ ] Re-running `find` across `/Applications`, `~/Library`, and `/Library` returns zero leftover artifacts
+
+## Related skills
+
+- [`accidental-data-loss-prevention`](../accidental-data-loss-prevention/SKILL.md): verify destructive delete targets before running removal commands.

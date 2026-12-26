@@ -24,10 +24,14 @@ uvx ruff@0.17.8 check --extend-select I,W,UP,S --per-file-ignores "test_*.py:S10
 uvx ruff@0.17.8 format --check skills/ .github/scripts/
 uvx mypy@2.5.0 skills/ .github/scripts/ --explicit-package-bases --ignore-missing-imports
 uvx pytest@9.2.0 skills/ .github/scripts/
-shellcheck run_tests.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
-npx --yes markdownlint-cli2@0.24.2 README.md CONSTRAINTS.md CONTRIBUTING.md SECURITY.md "skills/**/*.md" "Templates/**/*.md" --config skills/.markdownlint.json
-npx --yes markdownlint-cli2@0.24.2 Welcome.md "Catalog/**/*.md" --config .markdownlint.json
+git ls-files -z -- '*.sh' | xargs -0 -r shellcheck
+gitleaks git --no-banner --redact .
+gitleaks dir --no-banner --redact .
+npx --yes --ignore-scripts markdownlint-cli2@0.24.2 README.md CONSTRAINTS.md CONTRIBUTING.md SECURITY.md "skills/**/*.md" "Templates/**/*.md" --config skills/.markdownlint.json
+npx --yes --ignore-scripts markdownlint-cli2@0.24.2 Welcome.md "Catalog/**/*.md" --config .markdownlint.json
 ```
+
+`shellcheck` discovers tracked `.sh` files dynamically via `git ls-files` (on macOS bash 3.2, `./run_tests.sh` uses a null-delimited `read` loop instead of `mapfile`).
 
 ## Branches, commits, and pull requests
 

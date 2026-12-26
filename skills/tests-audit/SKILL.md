@@ -11,7 +11,7 @@ Perform an evidence-based, read-only audit of a `pytest` suite covering assertio
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify tests or source files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+- **Read-Only Audit**: Never modify tests or source files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 - **Mock Secrets Only**: Verify `conftest.py` uses safe mock keys (`goofy-ahh-*-key`); never inspect `.env`.
 
 ---
@@ -53,7 +53,7 @@ Consult [references/checklist.md](./references/checklist.md) and inspect:
 
 Group findings by **Critical**, **High**, **Medium**, **Low** with exact `file://` line links and impact.
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 

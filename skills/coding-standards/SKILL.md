@@ -42,7 +42,7 @@ Standards for Python and GenAI development, including typing, modular architectu
 
 ## 5. Planning and user-edit safety
 
-- **Plan-First Approval (Opt-In `ask_question`):** Present an `Implementation Plan` before editing. Do not auto-invoke `ask_question`; use plain-text confirmation on ordinary turns, and invoke `ask_question` (`is_multi_select: true`, zero trailing text, no `"Skip"`) only when `/ask-before-acting` or `$ask-before-acting` is explicitly invoked.
+- **Plan-First Approval (Opt-In `ask_question`):** Present an `Implementation Plan` before editing. Do not auto-invoke `ask_question`; use plain-text confirmation on ordinary turns, and invoke `ask_question` (`is_multi_select: true`, zero trailing text, no `"Skip"`) only when [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting` is explicitly invoked.
 - **Manual-Edit Preservation:** Never overwrite/revert user manual edits silently; prefix required modifications to manual edits with `[REVERT]`.
 
 ## 6. Verification
@@ -55,3 +55,10 @@ Use [references/checklist.md](./references/checklist.md) and [references/domain-
 - [ ] Package-root imports (`from src.*`) used with no relative imports
 - [ ] Untrusted LLM inputs wrapped in explicit XML delimiters with data/instruction separation
 - [ ] Unfamiliar or third-party API calls verified against lockfile-pinned version source or official docs
+
+## Related skills
+
+- [`ruff-conventions`](../ruff-conventions/SKILL.md): Ruff lint, format, and import sorting rules.
+- [`managing-python-dependencies`](../managing-python-dependencies/SKILL.md): `uv`/venv dependency and lockfile management.
+- [`fastapi-session-auth`](../fastapi-session-auth/SKILL.md): HMAC-SHA256 session auth and tenant isolation.
+- [`prompt-sandboxing-security`](../prompt-sandboxing-security/SKILL.md): XML delimiters and prompt-injection defenses.

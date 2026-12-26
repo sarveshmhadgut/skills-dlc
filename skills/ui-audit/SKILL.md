@@ -64,7 +64,7 @@ Report every finding with exact `file:line` (or route/selector), viewport, and a
 - **Medium**: Missing loading/empty state, `CLS > 0.1` / `INP > 200ms`, magic-number spacing, missing `tabular-nums`, or mismatched nested radii.
 - **Low**: Minor optical centering or subtle whitespace refinements.
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ## Verification
 
@@ -73,3 +73,8 @@ If any fixable findings are identified, present the proposed fixes clearly. Do n
 - [ ] Keyboard-only navigation (`Tab` / `Enter` / `Space` / `Esc`), `4px`/`8px` spacing, and WCAG 2.2 AA touch targets (`≥ 24×24px` size-or-spacing; `44×44px` AAA) verified
 - [ ] Screen-reader flow, `200%` zoom, forced-colors, and `prefers-reduced-motion` verified (or explicitly marked `manual` / untested)
 - [ ] Accessibility (`axe` / Lighthouse) and unit/E2E UI tests pass after final edits
+
+## Related skills
+
+- [`catppuccin-noir-colors`](../catppuccin-noir-colors/SKILL.md): Catppuccin Noir dark-mode contrast tokens.
+- [`frosty-dots-ui`](../frosty-dots-ui/SKILL.md): frosted-glass, CSP, and reduced-motion UI rules.

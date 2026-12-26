@@ -27,7 +27,7 @@ Canonical color store and semantic token guide combining the **10-color Catppucc
 ## Usage rules
 
 1. **Surface Hierarchy**: Layer `#000000` (canvas) → `#0C0814` (base) → `#221834` (elevated surface) or `#0B0B12` / `#1A1428` / `#1D1E2C` for subtle borders and hover states.
-2. **Text & Contrast**: Use `#E0E8FF`, `#FFFFFF`, or `#F0F0FF` for primary copy; `#CDD6F4` / `#C7C6F5` for secondary text; `#8C8C8C` only for disabled/muted metadata (verify WCAG `≥ 4.5:1` contrast via `ui-audit`).
+2. **Text & Contrast**: Use `#E0E8FF`, `#FFFFFF`, or `#F0F0FF` for primary copy; `#CDD6F4` / `#C7C6F5` for secondary text; `#8C8C8C` only for disabled/muted metadata (verify WCAG `≥ 4.5:1` contrast via [`ui-audit`](../ui-audit/SKILL.md)).
 3. **Semantic Accents**: Reserve `#B5A3FF` / `#A694F5` / `#AF87FF` for primary brand/focus, `#347AFF` / `#7CD6FF` for actions/info, `#80FFEA` for success/additions, `#FAB387` / `#FCE5AF` / `#FFE6B0` for warnings, and `#FF8282` / `#E6738F` for errors/deletions.
 4. **Full Library**: Pull exact alpha variants (`#B5A3FF22`, `#80FFEA15`, `#FF828215`) and `:root` CSS variables from [references/palette.md](./references/palette.md).
 

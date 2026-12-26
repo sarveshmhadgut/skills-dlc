@@ -7,7 +7,7 @@ description: >-
 
 # Prompt audit
 
-Read-only audit of LLM prompt templates (`prompts.yml`, system/human messages, and prompt builders). Report findings by severity with exact file paths and line numbers; do not modify files unless asked. For designing or hardening prompts and tool boundaries, use `prompt-sandboxing-security` instead.
+Read-only audit of LLM prompt templates (`prompts.yml`, system/human messages, and prompt builders). Report findings by severity with exact file paths and line numbers; do not modify files unless asked. For designing or hardening prompts and tool boundaries, use [`prompt-sandboxing-security`](../prompt-sandboxing-security/SKILL.md) instead.
 
 ## Audit checklist
 
@@ -37,7 +37,7 @@ Read-only audit of LLM prompt templates (`prompts.yml`, system/human messages, a
 
 Summarize pass/fail status, then list findings ordered by severity (`High`, `Medium`, `Low`, `Cosmetic`) with file/line references.
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ## Verification
 
@@ -47,3 +47,7 @@ Manual prompt-audit gate (confirm zero edits with `git status --short`):
 - [ ] Output contracts, fallback rules, and caller-to-template `{variable}` parity verified against callers
 - [ ] Severity-ordered report includes exact file/line references (and `ask_question` when `/ask-before-acting` is explicitly invoked)
 - [ ] Zero files modified during the read-only audit
+
+## Related skills
+
+- [`llm-evals`](../llm-evals/SKILL.md): measure prompt regressions with golden datasets and graders.

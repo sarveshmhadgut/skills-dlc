@@ -130,7 +130,9 @@ def test_main_reports_missing_welcome_and_skills_readme_links(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _write_valid_repo(tmp_path)
-    (tmp_path / "Welcome.md").write_text("No skill links\n", encoding="utf-8")
+    welcome_path = tmp_path / "Welcome.md"
+    valid_welcome = welcome_path.read_text(encoding="utf-8")
+    welcome_path.write_text("No skill links\n", encoding="utf-8")
     (tmp_path / "skills" / "README.md").write_text("No skill entry\n", encoding="utf-8")
 
     with patch.object(check_catalog, "ROOT", tmp_path):
@@ -138,6 +140,13 @@ def test_main_reports_missing_welcome_and_skills_readme_links(
 
     assert result == 1
     assert "Welcome.md missing links" in capsys.readouterr().out
+
+    welcome_path.write_text(valid_welcome, encoding="utf-8")
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "skills/README.md missing entries" in capsys.readouterr().out
 
 
 def test_main_reports_stale_root_readme_skill_count(
@@ -392,6 +401,148 @@ def test_main_ignores_symlinked_skill_dirs_and_files(
 
     assert result == 0
     assert "OK: 1 skills aligned" in capsys.readouterr().out
+
+
+def test_main_rejects_symlinked_catalog_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_valid_repo(tmp_path)
+    cat_file = tmp_path / "Catalog" / "alpha.md"
+    outside = tmp_path / "external_alpha.md"
+    outside.write_text(cat_file.read_text(encoding="utf-8"), encoding="utf-8")
+    cat_file.unlink()
+    cat_file.symlink_to(outside)
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "Catalog mismatch" in capsys.readouterr().out
+
+
+def test_main_rejects_symlinked_asset_escaping_skill_dir(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_valid_repo(tmp_path)
+    outside_dir = tmp_path / "outside_scripts"
+    outside_dir.mkdir()
+    (outside_dir / "helper.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    skill_dir = tmp_path / "skills" / "alpha"
+    scripts_dir = skill_dir / "scripts"
+    scripts_dir.mkdir()
+    (scripts_dir / "escape.sh").symlink_to(outside_dir / "helper.sh")
+    catalog_note = tmp_path / "Catalog" / "alpha.md"
+    catalog_note.write_text(
+        catalog_note.read_text(encoding="utf-8")
+        + "\n**Assets**: `scripts/escape.sh`\n",
+        encoding="utf-8",
+    )
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "invalid **Assets** path" in capsys.readouterr().out
+
+
+def test_main_reports_unreadable_catalog_and_readme(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_valid_repo(tmp_path)
+    cat_file = tmp_path / "Catalog" / "alpha.md"
+    valid_cat = cat_file.read_text(encoding="utf-8")
+    cat_file.write_bytes(b"\xff\xfe\x00")
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "Could not read Catalog/alpha.md" in capsys.readouterr().out
+
+    cat_file.write_text(valid_cat, encoding="utf-8")
+    (tmp_path / "README.md").write_bytes(b"\xff\xfe\x00")
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "Could not read documentation file" in capsys.readouterr().out
+
+
+def test_main_canvas_anchor_bool_geometry_and_readme_packages_prose(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _write_valid_repo(tmp_path)
+    (tmp_path / "Skills Architecture.canvas").write_text(
+        json.dumps(
+            {
+                "nodes": [
+                    {
+                        "id": "grp-1",
+                        "type": "group",
+                        "x": 0,
+                        "y": 0,
+                        "width": 200,
+                        "height": 200,
+                    },
+                    {
+                        "id": "alpha",
+                        "type": "text",
+                        "text": "[[Catalog/alpha#Overview|alpha]]",
+                        "x": 10,
+                        "y": 10,
+                        "width": 100,
+                        "height": 100,
+                    },
+                ],
+                "edges": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "README.md").write_text(
+        "1 skill. Requires 2 packages.\n", encoding="utf-8"
+    )
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 0
+    assert "OK: 1 skills aligned" in capsys.readouterr().out
+
+    (tmp_path / "Skills Architecture.canvas").write_text(
+        json.dumps(
+            {
+                "nodes": [
+                    {
+                        "id": "grp-1",
+                        "type": "group",
+                        "x": 0,
+                        "y": 0,
+                        "width": 200,
+                        "height": 200,
+                    },
+                    {
+                        "id": "alpha",
+                        "type": "text",
+                        "text": "[[Catalog/alpha]]",
+                        "x": True,
+                        "y": 0,
+                        "width": 100,
+                        "height": 100,
+                    },
+                ],
+                "edges": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with patch.object(check_catalog, "ROOT", tmp_path):
+        result = check_catalog.main()
+
+    assert result == 1
+    assert "Canvas nodes outside group bounds" in capsys.readouterr().out
 
 
 __all__: list[str] = []

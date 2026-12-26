@@ -31,9 +31,20 @@ _DANGEROUS_CALLS: set[str] = {
     "subprocess.getoutput",
     "subprocess.getstatusoutput",
     "yaml.unsafe_load",
+    "yaml.unsafe_load_all",
     "yaml.full_load",
+    "yaml.full_load_all",
     "yaml.load_all",
 }
+_YAML_UNSAFE_EXPORTS: tuple[str, ...] = (
+    "load",
+    "load_all",
+    "full_load",
+    "full_load_all",
+    "unsafe_load",
+    "unsafe_load_all",
+)
+_SKIP_DIRS: frozenset[str] = frozenset({"__pycache__", ".venv", ".git", "node_modules"})
 
 
 def _is_store_target(node: ast.Subscript) -> bool:
@@ -129,14 +140,12 @@ class _ScopedAuditor(ast.NodeVisitor):
         ]
 
     def _lookup_all(self, name: str) -> set[str]:
-        current_is_class, current_map, current_globals = self._scopes[-1]
+        _, current_map, current_globals = self._scopes[-1]
         if name in current_globals:
             return set(self._scopes[0][1].get(name, set()))
         if name in current_map:
             return set(current_map[name])
         for is_class, bindings, _ in reversed(self._scopes[:-1]):
-            if is_class and not current_is_class:
-                continue
             if is_class:
                 continue
             if name in bindings:
@@ -211,6 +220,7 @@ class _ScopedAuditor(ast.NodeVisitor):
         for kw_default in args.kw_defaults:
             if kw_default is not None:
                 self.visit(kw_default)
+        self._bind(node.name, "<rebound>")
         self._scopes.append((False, {}, set()))
         all_params = [
             *args.posonlyargs,
@@ -239,9 +249,131 @@ class _ScopedAuditor(ast.NodeVisitor):
         self._visit_func(node)
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
+        for dec in node.decorator_list:
+            self.visit(dec)
+        for base in node.bases:
+            self.visit(base)
+        for kw in node.keywords:
+            self.visit(kw)
+        self._bind(node.name, "<rebound>")
         self._scopes.append((True, {}, set()))
-        self.generic_visit(node)
+        for tp in getattr(node, "type_params", ()):
+            self.visit(tp)
+        for stmt in node.body:
+            self.visit(stmt)
         self._scopes.pop()
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        args = node.args
+        for default in args.defaults:
+            self.visit(default)
+        for kw_default in args.kw_defaults:
+            if kw_default is not None:
+                self.visit(kw_default)
+        self._scopes.append((False, {}, set()))
+        all_params = [
+            *args.posonlyargs,
+            *args.args,
+            *args.kwonlyargs,
+            *([args.vararg] if args.vararg else []),
+            *([args.kwarg] if args.kwarg else []),
+        ]
+        for param in all_params:
+            self._bind(param.arg, "<param>")
+        self.visit(node.body)
+        self._scopes.pop()
+
+    def _visit_comprehension(
+        self,
+        generators: list[ast.comprehension],
+        body_nodes: list[ast.expr],
+    ) -> None:
+        if generators:
+            self.visit(generators[0].iter)
+        self._scopes.append((False, {}, set()))
+        for idx, gen in enumerate(generators):
+            if idx > 0:
+                self.visit(gen.iter)
+            for name in _iter_target_names(gen.target):
+                self._bind(name, "<param>")
+            self.visit(gen.target)
+            for if_expr in gen.ifs:
+                self.visit(if_expr)
+        for expr in body_nodes:
+            self.visit(expr)
+        self._scopes.pop()
+
+    def visit_ListComp(self, node: ast.ListComp) -> None:
+        self._visit_comprehension(node.generators, [node.elt])
+
+    def visit_SetComp(self, node: ast.SetComp) -> None:
+        self._visit_comprehension(node.generators, [node.elt])
+
+    def visit_GeneratorExp(self, node: ast.GeneratorExp) -> None:
+        self._visit_comprehension(node.generators, [node.elt])
+
+    def visit_DictComp(self, node: ast.DictComp) -> None:
+        self._visit_comprehension(node.generators, [node.key, node.value])
+
+    def _visit_for(self, node: ast.For | ast.AsyncFor) -> None:
+        self.visit(node.iter)
+        is_class, bindings, globals_declared = self._scopes[-1]
+        base_map = {k: set(v) for k, v in bindings.items()}
+        base_globals = set(globals_declared)
+
+        self._scopes[-1] = (
+            is_class,
+            {k: set(v) for k, v in base_map.items()},
+            set(base_globals),
+        )
+        for name in _iter_target_names(node.target):
+            self._bind(name, "<rebound>")
+        self.visit(node.target)
+        for stmt in node.body:
+            self.visit(stmt)
+        body_map = {k: set(v) for k, v in self._scopes[-1][1].items()}
+        body_globals = set(self._scopes[-1][2])
+
+        merged: dict[str, set[str]] = {k: set(v) for k, v in base_map.items()}
+        for k, vals in body_map.items():
+            merged.setdefault(k, set()).update(vals)
+        merged_globals = base_globals | body_globals
+
+        if node.orelse:
+            self._scopes[-1] = (
+                is_class,
+                {k: set(v) for k, v in merged.items()},
+                set(merged_globals),
+            )
+            for stmt in node.orelse:
+                self.visit(stmt)
+            for k, vals in self._scopes[-1][1].items():
+                merged.setdefault(k, set()).update(vals)
+            merged_globals |= self._scopes[-1][2]
+
+        self._scopes[-1] = (is_class, merged, merged_globals)
+
+    def visit_For(self, node: ast.For) -> None:
+        self._visit_for(node)
+
+    def visit_AsyncFor(self, node: ast.AsyncFor) -> None:
+        self._visit_for(node)
+
+    def _visit_with(self, node: ast.With | ast.AsyncWith) -> None:
+        for item in node.items:
+            self.visit(item.context_expr)
+            if item.optional_vars is not None:
+                for name in _iter_target_names(item.optional_vars):
+                    self._bind(name, "<rebound>")
+                self.visit(item.optional_vars)
+        for stmt in node.body:
+            self.visit(stmt)
+
+    def visit_With(self, node: ast.With) -> None:
+        self._visit_with(node)
+
+    def visit_AsyncWith(self, node: ast.AsyncWith) -> None:
+        self._visit_with(node)
 
     def visit_Global(self, node: ast.Global) -> None:
         self._scopes[-1][2].update(node.names)
@@ -283,7 +415,8 @@ class _ScopedAuditor(ast.NodeVisitor):
             for alias in node.names:
                 if alias.name == "*":
                     if node.module == "yaml":
-                        self._bind("load", "yaml.load")
+                        for export in _YAML_UNSAFE_EXPORTS:
+                            self._bind(export, f"yaml.{export}")
                 else:
                     bound = alias.asname or alias.name
                     self._bind(bound, f"{node.module}.{alias.name}")
@@ -309,7 +442,7 @@ class _ScopedAuditor(ast.NodeVisitor):
         self.visit(node.test)
         self._visit_branched([node.body, node.orelse])
 
-    def visit_Try(self, node: ast.Try) -> None:
+    def _visit_try(self, node: ast.Try | ast.TryStar) -> None:
         is_class, bindings, globals_declared = self._scopes[-1]
         base_map = {k: set(v) for k, v in bindings.items()}
         base_globals = set(globals_declared)
@@ -363,6 +496,12 @@ class _ScopedAuditor(ast.NodeVisitor):
         for stmt in node.finalbody:
             self.visit(stmt)
 
+    def visit_Try(self, node: ast.Try) -> None:
+        self._visit_try(node)
+
+    def visit_TryStar(self, node: ast.TryStar) -> None:
+        self._visit_try(node)
+
     def visit_NamedExpr(self, node: ast.NamedExpr) -> None:
         self.visit(node.value)
         self._bind(node.target.id, self._resolve_expr(node.value))
@@ -401,7 +540,24 @@ class _ScopedAuditor(ast.NodeVisitor):
         self.visit(node.value)
         for name in _iter_target_names(node.target):
             self._bind(name, "<rebound>")
+        if (
+            isinstance(node.target, ast.Subscript)
+            and isinstance(node.target.value, ast.Name)
+            and node.target.value.id in _PROTECTED_DICTS
+        ):
+            self.findings.append(
+                f"{self.path}:{node.target.lineno}: [DEFENSIVE] Raw subscript '{node.target.value.id}[...]'; prefer .get()."
+            )
         self.visit(node.target)
+
+    def visit_Attribute(self, node: ast.Attribute) -> None:
+        if isinstance(node.value, ast.Name) and node.attr in _LEGACY_TYPING:
+            owners = self._lookup_all(node.value.id)
+            if "typing" in owners:
+                self.findings.append(
+                    f"{self.path}:{node.lineno}: [TYPING] Legacy typing.{node.attr}; use Python 3.14+ native syntax."
+                )
+        self.generic_visit(node)
 
     def visit_Subscript(self, node: ast.Subscript) -> None:
         if (
@@ -437,6 +593,10 @@ class _ScopedAuditor(ast.NodeVisitor):
             has_safe = any(
                 kw.arg == "Loader" and self._is_trusted_yaml_safe_loader(kw.value)
                 for kw in node.keywords
+            ) or (
+                len(node.args) >= 2
+                and not any(kw.arg in ("Loader", None) for kw in node.keywords)
+                and self._is_trusted_yaml_safe_loader(node.args[1])
             )
             if not has_safe:
                 self.findings.append(
@@ -478,6 +638,7 @@ def scan_file(path: Path) -> list[str]:
             isinstance(stmt, ast.AnnAssign)
             and isinstance(stmt.target, ast.Name)
             and stmt.target.id == "__all__"
+            and stmt.value is not None
         ):
             has_all = True
 
@@ -487,8 +648,10 @@ def scan_file(path: Path) -> list[str]:
             isinstance(t, ast.Name) and t.id == "__all__" for t in last_stmt.targets
         ):
             last_stmt_is_all = True
-        elif isinstance(last_stmt, ast.AnnAssign) and isinstance(
-            last_stmt.target, ast.Name
+        elif (
+            isinstance(last_stmt, ast.AnnAssign)
+            and isinstance(last_stmt.target, ast.Name)
+            and last_stmt.value is not None
         ):
             last_stmt_is_all = last_stmt.target.id == "__all__"
 
@@ -542,7 +705,9 @@ def main(argv: list[str] | None = None) -> int:
         target = Path(target_str)
         files = [target] if target.is_file() else sorted(target.rglob("*.py"))
         for py_file in files:
-            if "__pycache__" in py_file.parts or ".venv" in py_file.parts:
+            if target.is_dir() and py_file.is_symlink():
+                continue
+            if any(part in _SKIP_DIRS for part in py_file.parts):
                 continue
             scanned += 1
             all_findings.extend(scan_file(py_file))

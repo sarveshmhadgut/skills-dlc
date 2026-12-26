@@ -7,7 +7,7 @@ description: >-
 
 # Prompt sandboxing and GenAI security guide
 
-Security manual for safeguarding LLM-powered applications, autonomous agents, and RAG pipelines against adversarial inputs and unintended model behaviors. For read-only auditing of existing prompt templates, use `prompt-audit` instead.
+Security manual for safeguarding LLM-powered applications, autonomous agents, and RAG pipelines against adversarial inputs and unintended model behaviors. For read-only auditing of existing prompt templates, use [`prompt-audit`](../prompt-audit/SKILL.md) instead.
 
 ## When to use
 

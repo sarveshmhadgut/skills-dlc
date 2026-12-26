@@ -55,7 +55,7 @@ Do not auto-invoke `ask_question` on ordinary turns unless the user explicitly p
 - **Pure Q&A / Explanations**: When the user asks a question without requesting code, file, or system changes, even if the answer uses numbered lists.
 - **Diagnostic / Troubleshooting Questions**: When explaining why something happens or answering a query without proposing an implementation plan or edits. Numbered diagnostic points alone do not trigger `ask_question`.
 - **Trivial Yes/No**: Simple confirmations when no multi-step plan is involved.
-- **Explicit User Override**: When the user explicitly asks for commands to run manually instead (e.g. `/git-commit-standards` where the user prefers manual `git` commands).
+- **Explicit User Override**: When the user explicitly asks for commands to run manually instead (e.g. [`/git-commit-standards`](../git-commit-standards/SKILL.md) where the user prefers manual `git` commands).
 - **`/grill-me` Quizzes / Interview Prep**: Omit `(Recommended)` on the correct answer and randomize option order instead of placing the correct answer first.
 
 ## Verification

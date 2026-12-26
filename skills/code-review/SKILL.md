@@ -33,3 +33,9 @@ Review changes since a fixed point (`main`, commit SHA, tag) along two **separat
 - [ ] Diff is non-empty, base ref resolved, and checkout cleanliness/HEAD SHA named
 - [ ] Findings cite exact `file:line` or spec lines with severity labels and no cross-axis reranking
 - [ ] Any orphaned dead code is listed separately for approval before deletion
+
+## Related skills
+
+- [`receiving-code-review`](../receiving-code-review/SKILL.md): verify incoming review comments before editing code.
+- [`blast-radius`](../blast-radius/SKILL.md): trace callers and downstream impact outside the diff.
+- [`verification-before-completion`](../verification-before-completion/SKILL.md): require fresh test output before approving fixes.

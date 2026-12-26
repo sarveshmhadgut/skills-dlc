@@ -44,3 +44,9 @@ bash -n run_tests.sh
 - `bash -n run_tests.sh` exits `0` with no syntax errors.
 - `./run_tests.sh --help` prints usage and exits `0`.
 - `./run_tests.sh --no-sync` runs all gates against existing targets using mock credentials only.
+
+## Related skills
+
+- [`ruff-conventions`](../ruff-conventions/SKILL.md): Ruff rule set and `uvx` invocation standards.
+- [`managing-python-dependencies`](../managing-python-dependencies/SKILL.md): `uv` environment setup and lockfile checks.
+- [`tests-audit`](../tests-audit/SKILL.md): audit suite isolation, assertions, and coverage gaps.

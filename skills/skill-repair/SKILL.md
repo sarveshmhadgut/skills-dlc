@@ -54,4 +54,8 @@ the skill's source files to address the reported error, you MUST update the
 
 - Confirm every repaired file under the installed path exists and parses cleanly.
 - Confirm `manifest.json` lists `"status": "installed"` with `"error": null` for the repaired skill ID.
-- Re-run `python3 skills/skill-audit/scripts/audit_skills.py skills --skill <skill-id>` when auditing a local skills vault.
+- Re-run `python3 skills/skill-audit/scripts/audit_skills.py skills --skill <skill-id>` via [`skill-audit`](../skill-audit/SKILL.md) when auditing a local skills vault.
+
+## Related skills
+
+- [`find-skills`](../find-skills/SKILL.md): locate and safely evaluate replacement upstream skills.

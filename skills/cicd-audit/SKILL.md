@@ -11,7 +11,7 @@ Perform an evidence-based, read-only audit of CI/CD workflows, Dockerfiles, and 
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify workflows, Dockerfiles, or lockfiles during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+- **Read-Only Audit**: Never modify workflows, Dockerfiles, or lockfiles during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret stores.
 
 ---
@@ -44,7 +44,7 @@ Consult [references/checklist.md](./references/checklist.md) and verify:
 
 Group findings by **Critical**, **High**, **Medium**, **Low** with exact `file://` line links and impact.
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 
@@ -53,3 +53,9 @@ If any fixable findings are identified, present the proposed fixes clearly. Do n
 - `cicd_sweep.py` executed against the repository root.
 - Workflow pins, permissions, and container checks reported with exact file and line citations.
 - Zero `.env` files accessed.
+
+## Related skills
+
+- [`release-engineering-ci`](../release-engineering-ci/SKILL.md): author compliant CI/CD and release workflows.
+- [`container-hardening`](../container-hardening/SKILL.md): remediate Dockerfile and `.dockerignore` findings.
+- [`secret-leak-response`](../secret-leak-response/SKILL.md): rotate and clean up any exposed CI secret.

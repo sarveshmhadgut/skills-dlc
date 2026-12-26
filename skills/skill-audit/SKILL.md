@@ -76,7 +76,7 @@ by severity:
   verification gates, or catalog drift.
 - **Info**: Token-bloat opportunities, style/markdownlint improvements.
 
-Provide concrete remediation diffs for every `Critical` and `Warning` finding. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+Provide concrete remediation diffs for every `Critical` and `Warning` finding. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ## Verification
 

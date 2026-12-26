@@ -26,17 +26,18 @@ Inspect the workspace root (e.g. `ls -la`, `pyproject.toml`, `package.json`, `.g
 
 | Trigger Signal in Codebase | Relevant Audit Skill |
 | :--- | :--- |
-| `*.py`, `pyproject.toml`, `app/`, `src/` | `py-audit` |
-| `tests/`, `test_*.py`, `conftest.py` | `tests-audit` |
-| `.github/workflows/`, `Dockerfile`, `.dockerignore` | `cicd-audit` |
-| `AGENTS.md`, `GEMINI.md`, `README.md` | `docs-audit` |
-| Auth, APIs, PII, LLM prompts, or dependencies | `security-privacy-audit` |
-| Frontend/web UI (`index.html`, React/Next/Streamlit/CSS) | `ui-audit` |
-| `SKILL.md` packages / skills repository | `skill-audit` |
-| Prometheus/OTel metrics, `/healthz`, `lifespan`, `monitoring/*.json` | `sre-observability-audit` |
-| FastAPI/REST routes, OpenAPI schemas, Pydantic request/response models | `api-contract-audit` |
-| `async def` routes, `asyncio.gather`, file uploads, singletons | `perf-load-audit` |
-| `prompts.yml`, `prompts/`, LLM prompt templates | `prompt-audit` |
+| `*.py`, `pyproject.toml`, `app/`, `src/` | [`py-audit`](../py-audit/SKILL.md) |
+| `tests/`, `test_*.py`, `conftest.py` | [`tests-audit`](../tests-audit/SKILL.md) |
+| `.github/workflows/`, `Dockerfile`, `.dockerignore` | [`cicd-audit`](../cicd-audit/SKILL.md) |
+| `AGENTS.md`, `GEMINI.md`, `README.md` | [`docs-audit`](../docs-audit/SKILL.md) |
+| Auth, APIs, PII, LLM prompts, or dependencies | [`security-privacy-audit`](../security-privacy-audit/SKILL.md) |
+| Frontend/web UI (`index.html`, React/Next/Streamlit/CSS) | [`ui-audit`](../ui-audit/SKILL.md) |
+| `SKILL.md` packages / skills repository | [`skill-audit`](../skill-audit/SKILL.md) |
+| Prometheus/OTel metrics, `/healthz`, `lifespan`, `monitoring/*.json` | [`sre-observability-audit`](../sre-observability-audit/SKILL.md) |
+| FastAPI/REST routes, OpenAPI schemas, Pydantic request/response models | [`api-contract-audit`](../api-contract-audit/SKILL.md) |
+| `async def` routes, `asyncio.gather`, file uploads, singletons | [`perf-load-audit`](../perf-load-audit/SKILL.md) |
+| `prompts.yml`, `prompts/`, LLM prompt templates | [`prompt-audit`](../prompt-audit/SKILL.md) |
+| `shortcut:` or `ponytail:` debt comments in source files | [`ponytail-debt`](../ponytail-debt/SKILL.md) |
 
 State which audits were selected and which were skipped (and why).
 
@@ -56,7 +57,7 @@ Merge findings from all executed audits into one deduplicated report grouped by 
 3. Concrete impact and recommended fix
 4. Summary of passing gates and skipped audits
 
-If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting`.
 
 ---
 

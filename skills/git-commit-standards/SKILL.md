@@ -1,8 +1,8 @@
 ---
 name: git-commit-standards
 description: >-
-  Conventional Commits 1.0.0 standard (50/72 rule, imperative mood, trailers).
-  Use when drafting, formatting, or validating commits and PR titles.
+  Conventional Commits (50/72, trailers), worktrees, and branch wrap-up. Use
+  when committing, titling PRs, or managing branches.
 ---
 
 # Git and GitHub commit message standards
@@ -58,6 +58,8 @@ Add trailers at the bottom after a blank line:
 
 ## Branching and merge policy
 
+See [git-worktree-lifecycle.md](./references/git-worktree-lifecycle.md) for isolated worktree setup, uncommitted-file guards, and post-green branch wrap-up (all write/destructive git steps require explicit user confirmation).
+
 - **Trunk-based flow**: Keep `main` always green and releasable. Branch off `main` for every change and delete merged branches promptly.
 - **Branch naming**: Use `<type>/<short-kebab-slug>` matching commit types (for example, `feat/prompt-audit`, `fix/symlink-stat`, `docs/constraints`).
 - **PR size target**: Aim for ~300 changed lines or fewer per PR. Split larger efforts (~1,000+ lines) into reviewable vertical slices.
@@ -69,7 +71,7 @@ Add trailers at the bottom after a blank line:
 
 1. Check what's changed first (`git status` and `git diff --staged`).
 2. Make sure no secrets (`.env`, API keys, tokens) or stray files are staged.
-3. If changes cover multiple topics, ask whether the user wants **Separate commits (one per topic)**, **One combined commit**, or **Both** (use plain text by default, or `ask_question` with `is_multi_select: true` when `/ask-before-acting` is invoked).
+3. If changes cover multiple topics, ask whether the user wants **Separate commits (one per topic)**, **One combined commit**, or **Both** (use plain text by default, or `ask_question` with `is_multi_select: true` when [`/ask-before-acting`](../ask-before-acting/SKILL.md) or `$ask-before-acting` is invoked).
 4. Show each drafted commit as a ready-to-run `git commit` command (e.g., `git commit -m "<subject>" -m "<body>"`, prefixed with `git add <paths> &&` if files are unstaged). See [examples.md](./references/examples.md) for multi-line or breaking-change examples.
 5. Confirm with the user before running `git commit` or `git push`.
 
@@ -78,3 +80,9 @@ Add trailers at the bottom after a blank line:
 - Subject is ≤ 50 chars (72 max), uses a valid `<type>`, action verb, and no trailing `.`.
 - Body is wrapped at ≤ 72 chars with a blank line after the subject.
 - Only intended, secret-free files are staged (`git status` and `git diff --staged --stat`).
+
+## Related skills
+
+- [`unslop`](../unslop/SKILL.md): tighten commit subjects, bodies, and PR descriptions.
+- [`verification-before-completion`](../verification-before-completion/SKILL.md): confirm fresh test and lint output before committing.
+- [`secret-leak-response`](../secret-leak-response/SKILL.md): rotate and clean up any staged or committed secret.

@@ -8,7 +8,7 @@ description: >-
 
 # Docker image creation guide
 
-End-to-end runbook for producing reproducible, supply-chain-verified, and runtime-tested container images. For `Dockerfile` and `.dockerignore` authoring rules, follow the `container-hardening` skill first.
+End-to-end runbook for producing reproducible, supply-chain-verified, and runtime-tested container images. For `Dockerfile` and `.dockerignore` authoring rules, follow the [`container-hardening`](../container-hardening/SKILL.md) skill first.
 
 ---
 
@@ -33,8 +33,8 @@ Before invoking a build:
 
 Always build with BuildKit enabled (`DOCKER_BUILDKIT=1` or `docker buildx build`):
 
-- **Local Build & Load**: Use `docker buildx build --load` for single-architecture local testing.
-- **Multi-Architecture Publish**: Use `docker buildx build --platform linux/amd64,linux/arm64 --push` with `--sbom=true` and `--provenance=mode=max` when publishing to a registry.
+- **Local Build & Load**: Use `docker buildx build --load` for single-architecture local testing. (The local helper script `build_and_verify.sh` uses `DOCKER_BUILDKIT=1 docker build --pull`.)
+- **Multi-Architecture Publish**: Use `docker buildx build --platform linux/amd64,linux/arm64 --push` with `--sbom=true` and `--provenance=mode=max` for `buildx` registry publish flows (not passed to local `docker build --pull` in `build_and_verify.sh`).
 - **Layer Caching**: Use `--cache-from` / `--cache-to` (registry or `type=gha`) in CI pipelines to avoid rebuilding unchanged dependency layers.
 
 ---
@@ -57,7 +57,7 @@ Before promoting an image, run a local smoke test with least-privilege container
 - `--security-opt=no-new-privileges:true`
 - Confirm non-root execution (`id -u` is non-zero, e.g. `10001`) and verify the health endpoint (`/healthz`) responds `200 OK`.
 
-Use the helper script [build_and_verify.sh](./scripts/build_and_verify.sh) to automate building, non-root verification, hardened smoke testing, and optional Trivy scanning.
+Use the helper script [build_and_verify.sh](./scripts/build_and_verify.sh) to automate local building (`DOCKER_BUILDKIT=1 docker build --pull`), non-root verification, optional Trivy scanning (before smoke testing), and hardened runtime smoke testing.
 
 ---
 

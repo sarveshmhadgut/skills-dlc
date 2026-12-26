@@ -10,7 +10,7 @@ source: skills/skill-audit/SKILL.md
 
 > **Trigger**: Audits Agent Skills (SKILL.md frontmatter, progressive disclosure, security, catalog/symlink alignment). Use when reviewing, linting, or scoring skills.
 
-**Related**: [[Catalog/agy-customizations|agy-customizations]] • [[Catalog/security-privacy-audit|security-privacy-audit]]
+**Related**: [[Catalog/audit-codebase|audit-codebase]] • [[Catalog/security-privacy-audit|security-privacy-audit]] • [[Catalog/find-skills|find-skills]]
 **Assets**: `references/`, `scripts/`
 
 ![[skills/skill-audit/SKILL]]

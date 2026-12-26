@@ -96,3 +96,7 @@ No shortcut debt. Clean ledger.
 ## Attribution
 
 Adapted from `DietrichGebert/ponytail`, MIT.
+
+## Related skills
+
+- [`ponytail`](../ponytail/SKILL.md): minimal-diff coding rules that create `shortcut:` debt markers.

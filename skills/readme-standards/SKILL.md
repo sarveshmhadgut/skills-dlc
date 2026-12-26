@@ -81,3 +81,8 @@ Run `npx --yes markdownlint-cli2@0.24.2 README.md --config .markdownlint.json` (
 - [ ] Mermaid diagrams render cleanly with exact palette styling and no `()` inside `{}` nodes
 - [ ] All referenced paths, commands, and env vars (`.env.example` only) match the actual repository with no machine-local paths (`/Users/`, `C:\Users\`)
 - [ ] Markdown passes `markdownlint` rules cleanly
+
+## Related skills
+
+- [`unslop`](../unslop/SKILL.md): tighten README prose and remove AI tells.
+- [`catppuccin-noir-colors`](../catppuccin-noir-colors/SKILL.md): dark-mode palette tokens for Mermaid diagrams.

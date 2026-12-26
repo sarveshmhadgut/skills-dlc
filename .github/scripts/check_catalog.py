@@ -11,6 +11,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _is_safe_asset(skill_dir: Path, item: str) -> bool:
+    parts = Path(item).parts
+    if item.startswith(("/", "./")) or "/./" in item or ".." in parts or "." in parts:
+        return False
+    target = skill_dir / item
+    if target.is_symlink():
+        return False
+    try:
+        return target.resolve().is_relative_to(skill_dir.resolve())
+    except (OSError, RuntimeError):
+        return False
+
+
 def main() -> int:
     skills_dir = ROOT / "skills"
     catalog_dir = ROOT / "Catalog"
@@ -27,7 +44,14 @@ def main() -> int:
         and not (p / "SKILL.md").is_symlink()
         and (p / "SKILL.md").is_file()
     )
-    cat_skills = sorted(p.stem for p in catalog_dir.glob("*.md") if p.is_file())
+    catalog_root = catalog_dir.resolve()
+    cat_skills = sorted(
+        p.stem
+        for p in catalog_dir.glob("*.md")
+        if not p.is_symlink()
+        and p.is_file()
+        and p.resolve().is_relative_to(catalog_root)
+    )
 
     if disk_skills != cat_skills:
         missing_in_cat = sorted(set(disk_skills) - set(cat_skills))
@@ -53,7 +77,14 @@ def main() -> int:
         skill_dir = skills_dir / name
         expected_assets = {
             f"{subdir}/"
-            for subdir in ("references", "scripts", "docs", "assets")
+            for subdir in (
+                "references",
+                "scripts",
+                "docs",
+                "assets",
+                "examples",
+                "resources",
+            )
             if (skill_dir / subdir).is_dir()
         }
         assets_line = re.search(r"^\*\*Assets\*\*:\s*(.+)$", text, re.MULTILINE)
@@ -68,13 +99,7 @@ def main() -> int:
             return 1
         actual_assets = set(raw_assets)
         unsafe_assets = sorted(
-            item
-            for item in actual_assets
-            if item.startswith(("/", "./"))
-            or "/./" in item
-            or ".." in Path(item).parts
-            or "." in Path(item).parts
-            or not (skill_dir / item).resolve().is_relative_to(skill_dir.resolve())
+            item for item in actual_assets if not _is_safe_asset(skill_dir, item)
         )
         if unsafe_assets:
             print(
@@ -107,7 +132,7 @@ def main() -> int:
         m.group(1)
         for node in nodes
         if isinstance(node.get("text"), str)
-        and (m := re.search(r"\[\[Catalog/([^|\]]+)", node["text"]))
+        and (m := re.search(r"\[\[Catalog/([^|#\]]+)", node["text"]))
     ]
     duplicate_canvas = sorted(
         {name for name in canvas_links if canvas_links.count(name) > 1}
@@ -120,9 +145,7 @@ def main() -> int:
         n
         for n in nodes
         if n.get("type") == "group"
-        and all(
-            isinstance(n.get(k), (int, float)) for k in ("x", "y", "width", "height")
-        )
+        and all(_is_number(n.get(k)) for k in ("x", "y", "width", "height"))
     ]
     if groups:
         out_of_group = [
@@ -130,12 +153,9 @@ def main() -> int:
             for node in nodes
             if node.get("type") == "text"
             and isinstance(node.get("text"), str)
-            and re.search(r"\[\[Catalog/([^|\]]+)", node["text"])
+            and re.search(r"\[\[Catalog/([^|#\]]+)", node["text"])
             and not (
-                all(
-                    isinstance(node.get(k), (int, float))
-                    for k in ("x", "y", "width", "height")
-                )
+                all(_is_number(node.get(k)) for k in ("x", "y", "width", "height"))
                 and any(
                     node["x"] >= g["x"]
                     and node["y"] >= g["y"]
@@ -161,19 +181,18 @@ def main() -> int:
     welcome_path = ROOT / "Welcome.md"
     skills_readme_path = skills_dir / "README.md"
     root_readme_path = ROOT / "README.md"
-    if not skills_readme_path.is_file():
-        print(f"ERROR: {skills_readme_path} is missing.")
-        return 1
-    if not welcome_path.is_file():
-        print(f"ERROR: {welcome_path} is missing.")
-        return 1
-    if not root_readme_path.is_file():
-        print(f"ERROR: {root_readme_path} is missing.")
-        return 1
+    for required_path in (skills_readme_path, welcome_path, root_readme_path):
+        if required_path.is_symlink() or not required_path.is_file():
+            print(f"ERROR: {required_path} is missing.")
+            return 1
 
-    welcome = welcome_path.read_text(encoding="utf-8")
-    readme = skills_readme_path.read_text(encoding="utf-8")
-    root_readme = root_readme_path.read_text(encoding="utf-8")
+    try:
+        welcome = welcome_path.read_text(encoding="utf-8")
+        readme = skills_readme_path.read_text(encoding="utf-8")
+        root_readme = root_readme_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        print(f"ERROR: Could not read documentation file: {exc}")
+        return 1
     missing_welcome = [s for s in disk_skills if f"[[Catalog/{s}|{s}]]" not in welcome]
     missing_readme = [s for s in disk_skills if f"`{s}`" not in readme]
     if missing_welcome:
@@ -187,7 +206,7 @@ def main() -> int:
     stale_counts = [
         match.group(0)
         for match in re.finditer(
-            r"\b(\d+)\s+(?:agent\s+|`SKILL\.md`\s+)?(?:skills?|packages?)\b",
+            r"\b(\d+)\s+(?:(?:agent\s+)?skills?|`SKILL\.md`\s+packages?)\b",
             root_readme,
         )
         if match.group(1) != expected_count
