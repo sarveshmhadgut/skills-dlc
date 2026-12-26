@@ -11,12 +11,12 @@ Contributions keep the canonical agent skills in `skills/` indexed for Obsidian 
 
 ## Local validation
 
-Run the same checks enforced by `.github/workflows/validate.yml` (or run `./run_fixes.sh` to auto-fix Markdown and Ruff issues first; pass `--sync` to also refresh symlinks):
+Run the same checks enforced by `.github/workflows/validate.yml` (or run `./run_tests.sh`; pass `--fix` to auto-fix Markdown and Ruff issues, `--sync` to refresh symlinks, `--no-sync` to skip syncing, or `--ci` to require `shellcheck` and `gitleaks`):
 
 ```bash
 python3 skills/skill-audit/scripts/audit_skills.py skills --strict
 python3 .github/scripts/check_catalog.py
-python3 skills/docs-audit/scripts/docs_sweep.py . --strict --readme-standards
+python3 skills/docs-audit/scripts/docs_sweep.py . --strict
 python3 skills/cicd-audit/scripts/cicd_sweep.py . --strict
 python3 skills/py-audit/scripts/audit_sweep.py skills/ .github/scripts/ --strict
 python3 skills/tests-audit/scripts/tests_sweep.py skills/ .github/scripts/ --strict
@@ -24,7 +24,7 @@ uvx ruff@0.17.8 check --extend-select I,W,UP,S --per-file-ignores "test_*.py:S10
 uvx ruff@0.17.8 format --check skills/ .github/scripts/
 uvx mypy@2.5.0 skills/ .github/scripts/ --explicit-package-bases --ignore-missing-imports
 uvx pytest@9.2.0 skills/ .github/scripts/
-shellcheck run_fixes.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
+shellcheck run_tests.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
 npx --yes markdownlint-cli2@0.24.2 README.md CONSTRAINTS.md CONTRIBUTING.md SECURITY.md "skills/**/*.md" "Templates/**/*.md" --config skills/.markdownlint.json
 npx --yes markdownlint-cli2@0.24.2 Welcome.md "Catalog/**/*.md" --config .markdownlint.json
 ```

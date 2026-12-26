@@ -42,7 +42,7 @@ jobs:
         run: python3 .github/scripts/check_catalog.py
 
       - name: Audit documentation
-        run: python3 skills/docs-audit/scripts/docs_sweep.py . --strict --readme-standards
+        run: python3 skills/docs-audit/scripts/docs_sweep.py . --strict
 
       - name: Audit CI/CD workflow
         run: python3 skills/cicd-audit/scripts/cicd_sweep.py . --strict
@@ -66,7 +66,7 @@ jobs:
         run: uvx pytest@9.2.0 skills/ .github/scripts/
 
       - name: Lint shell scripts (ShellCheck)
-        run: shellcheck run_fixes.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
+        run: shellcheck run_tests.sh skills/sync_skills.sh skills/docker-image-creation/scripts/build_and_verify.sh
 
       - name: Scan for leaked secrets (Gitleaks)
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9

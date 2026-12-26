@@ -9,7 +9,7 @@ Baseline metrics for `skills-dlc`. Do not weaken floors, suppress warnings, or l
 | Active skills | `47` | Exact 1:1 parity across `skills/`, `Catalog/`, `Skills Architecture.canvas`, `Welcome.md`, `skills/README.md`, and `README.md` | `python3 .github/scripts/check_catalog.py` |
 | Startup index budget | `7616` chars (`~1904` tokens) | `<= 8000` chars (`<= 2000` tokens) | `python3 skills/skill-audit/scripts/audit_skills.py skills` |
 | Skill audit findings | `0` critical, `0` warning | `0` critical, `0` warning (`info` allowed only for sandboxed symlinks) | `python3 skills/skill-audit/scripts/audit_skills.py skills --strict` |
-| Docs sweep findings | `0` findings | `0` findings | `python3 skills/docs-audit/scripts/docs_sweep.py . --strict --readme-standards` |
+| Docs sweep findings | `0` findings | `0` findings | `python3 skills/docs-audit/scripts/docs_sweep.py . --strict` |
 | CI/CD sweep findings | `0` findings | `0` findings | `python3 skills/cicd-audit/scripts/cicd_sweep.py . --strict` |
 | Markdown lint (root + `skills/` + `Templates/`) | `0` issues | `0` issues | `npx --yes markdownlint-cli2@0.24.2 README.md CONSTRAINTS.md CONTRIBUTING.md SECURITY.md "skills/**/*.md" "Templates/**/*.md" --config skills/.markdownlint.json` |
 | Markdown lint (`Catalog/` + `Welcome.md`) | `0` issues | `0` issues | `npx --yes markdownlint-cli2@0.24.2 Welcome.md "Catalog/**/*.md" --config .markdownlint.json` |

@@ -5,7 +5,7 @@
 This policy covers:
 
 - Helper scripts and tests under `skills/*/scripts/` and `.github/scripts/`
-- Symlink management in `skills/sync_skills.sh` and `run_fixes.sh`
+- Symlink management in `skills/sync_skills.sh` and `run_tests.sh`
 - CI workflows under `.github/workflows/`
 - Prompt-injection or secret-leakage guidance inside `SKILL.md` files
 

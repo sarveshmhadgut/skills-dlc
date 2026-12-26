@@ -98,7 +98,7 @@ skills/  <-- Canonical Source of Truth (Obsidian Vault + Git; illustrative subse
 | **`ui-audit`** | [`ui-audit/`](./ui-audit/) | UI functionality and visual quality audit (flows, WCAG 2.2 AA, CWV, CSP, `4px`/`8px` alignment, sizing, and typography). |
 | **`unslop`** | [`unslop/`](./unslop/) | Removes AI writing tells, filler phrases, and inflated prose while preserving technical meaning. |
 
-> **Testing:** Place per-skill tests and behavioral harnesses in `skills/<skill-name>/scripts/test_*.py`; `run_fixes.sh` discovers and runs them via `uvx pytest@9.2.0`.
+> **Testing:** Place per-skill tests and behavioral harnesses in `skills/<skill-name>/scripts/test_*.py`; `run_tests.sh` discovers and runs them via `uvx pytest@9.2.0`.
 
 ---
 
