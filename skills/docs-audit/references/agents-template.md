@@ -2,14 +2,14 @@
 
 Use this structure as a starting point. Remove any sections or bullets that do not apply to the target repository, and replace every detail with verified facts from the codebase.
 
-```markdown
+````markdown
 # Agent Instructions and Guidelines: <project-name>
 
 Brief 1–2 sentence summary of what this repository does and its primary stack.
 
 ---
 
-## Tooling & Verification Commands
+## Tooling and Verification Commands
 
 - **Package Manager**: `<e.g., uv / pnpm / cargo / go>`
 - **Install / Sync**: `<exact command>`
@@ -33,7 +33,7 @@ Brief 1–2 sentence summary of what this repository does and its primary stack.
 
 ---
 
-## Code & Style Conventions
+## Code and Style Conventions
 
 - **Language Target**: `<e.g., Python >=3.14 / TypeScript strict>`
 - **Error Handling & Logging**: `<project-specific pattern>`
@@ -48,4 +48,4 @@ Do not duplicate global skills or global rules from `~/.gemini/GEMINI.md`. List 
 
 - Use `<skill-name>` when modifying `<subtree-or-workflow>`.
 
-```text
+````

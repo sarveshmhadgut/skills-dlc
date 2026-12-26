@@ -2,7 +2,7 @@
 tags:
   - skill
   - domain/agentic
-description: "LangGraph workflow patterns (StateGraphs, TypedDict, HITL interrupt gates, checkpointing, semantic memory, batch eval, summarization). Use when building LangGraph workflows."
+description: "LangGraph patterns (StateGraphs, TypedDict, HITL, checkpointing, memory, evals). Use when building LangGraph workflows."
 source: skills/langgraph-agentic-patterns/SKILL.md
 ---
 

@@ -1,6 +1,6 @@
 # Mermaid Diagrams, Shields.io Badges, and `.markdownlint.json`
 
-Reference snippets for [SKILL.md](../SKILL.md).
+Reusable Mermaid, Shields.io badge, and `.markdownlint.json` snippets for [SKILL.md](../SKILL.md). For the full end-to-end README skeleton outline, see [template.md](./template.md).
 
 ---
 
@@ -42,11 +42,11 @@ graph TD
     CORE_NODE --> CLI_OUT
     ENGINE -.-> LANGSMITH_TRACE
 
-    style CLI fill:#000,stroke:#7CD6FF,stroke-dasharray: 4 4,color:#7CD6FF
-    style ENGINE fill:#000,stroke:#B5A3FF,color:#B5A3FF
-    style RETRIEVAL_CORE fill:#000,stroke:#80FFEA,color:#80FFEA
-    style EXTERNAL_TOOLS fill:#000,stroke:#FDE6B0,color:#FDE6B0
-    style TELEMETRY fill:#000,stroke:#FFA2B8,color:#FFA2B8
+    style CLI fill:#000000,stroke:#7CD6FF,stroke-dasharray: 4 4,color:#7CD6FF
+    style ENGINE fill:#000000,stroke:#B5A3FF,color:#B5A3FF
+    style RETRIEVAL_CORE fill:#000000,stroke:#80FFEA,color:#80FFEA
+    style EXTERNAL_TOOLS fill:#000000,stroke:#FDE6B0,color:#FDE6B0
+    style TELEMETRY fill:#000000,stroke:#FFA2B8,color:#FFA2B8
 
     classDef clientNode fill:#7CD6FF22,stroke:#7CD6FF,color:#F0F0FF;
     classDef orchNode fill:#B5A3FF22,stroke:#B5A3FF,color:#FFFFFF;
@@ -97,8 +97,8 @@ flowchart TD
 
     __end__([<p>__end__</p>]):::last
 
-    style CoreSub fill:#000,stroke:#B5A3FF,color:#C7C6F5
-    style FallbackSub fill:#000,stroke:#B5A3FF,color:#C7C6F5
+    style CoreSub fill:#000000,stroke:#B5A3FF,color:#C7C6F5
+    style FallbackSub fill:#000000,stroke:#B5A3FF,color:#C7C6F5
 
     classDef default fill:#B5A3FF,color:#1e1e2e;
     classDef first fill:#AF87FF,color:#1e1e2e;
@@ -117,10 +117,10 @@ flowchart TD
 ## 3. Themed Shields.io Badges
 
 ```markdown
-<!-- Core Technical Stack Badges -->
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-7CD6FF.svg?style=flat&logo=python&logoColor=white&labelColor=0B0B12)](https://www.python.org/)
+<!-- Core Technical Stack Badges (URL-encode spaces as %20 and literal hyphens as -- in <model--id>) -->
+[![Python 3.14+](https://img.shields.io/badge/python-3.14+-7CD6FF.svg?style=flat&logo=python&logoColor=white&labelColor=0B0B12)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-FAB387.svg?style=flat&logo=langchain&logoColor=white&labelColor=0B0B12)](https://github.com/langchain-ai/langgraph)
-[![Google Gemini](https://img.shields.io/badge/model-Gemini%203.8%20Flash-B5A3FF.svg?style=flat&logo=googlegemini&logoColor=white&labelColor=0B0B12)](https://aistudio.google.com/)
+[![Model](https://img.shields.io/badge/model-<model--id>-B5A3FF.svg?style=flat&logo=googlegemini&logoColor=white&labelColor=0B0B12)](https://aistudio.google.com/)
 [![Ruff](https://img.shields.io/badge/code%20style-Ruff-FFE6B0.svg?style=flat&logo=ruff&logoColor=white&labelColor=0B0B12)](https://github.com/astral-sh/ruff)
 ```
 

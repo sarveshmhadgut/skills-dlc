@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only static scanner for AGENTS.md, GEMINI.md, and README.md audits."""
+"""Read-only static scanner for rule files and repository guide Markdown audits."""
 
 from __future__ import annotations
 
@@ -12,11 +12,12 @@ _RULE_CAP_BYTES: int = 24_000
 _RULE_WARN_BYTES: int = 20_000
 _MD_LINK: re.Pattern[str] = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 _LOCAL_PATH: re.Pattern[str] = re.compile(
-    r"(?:/Users/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+)"
+    r"(?:/Users/[A-Za-z0-9._-]+|/home/[A-Za-z0-9._-]+|C:\\Users\\[A-Za-z0-9._-]+)"
 )
 _HEADING_AMP: re.Pattern[str] = re.compile(r"^#{1,6}\s+.*(?:\s&\s|\s&$)")
-_FENCE_TOGGLE: re.Pattern[str] = re.compile(r"^`{3,}")
-_MERMAID_OPEN: re.Pattern[str] = re.compile(r"^```mermaid\s*$")
+_FENCE_TOGGLE: re.Pattern[str] = re.compile(r"^(`{3,}|~{3,})(.*)$")
+_INLINE_CODE: re.Pattern[str] = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
+_MERMAID_OPEN: re.Pattern[str] = re.compile(r"^mermaid(?:\s|$)", re.IGNORECASE)
 _SUPPORTED_MERMAID: tuple[str, ...] = (
     "flowchart ",
     "graph ",
@@ -26,6 +27,11 @@ _SUPPORTED_MERMAID: tuple[str, ...] = (
     "erDiagram",
     "xychart-beta",
 )
+
+
+def _strip_inline_code_spans(line: str) -> str:
+    """Strip CommonMark inline code spans honoring matching backtick delimiter lengths."""
+    return _INLINE_CODE.sub("", line)
 
 
 def scan_rule_file(path: Path) -> list[str]:
@@ -47,7 +53,7 @@ def scan_rule_file(path: Path) -> list[str]:
             f"{path}:1: [RULE-SIZE] {size} bytes approaching {_RULE_CAP_BYTES} byte cap."
         )
 
-    if text.lstrip().startswith("---\n"):
+    if text.lstrip().startswith(("---\n", "---\r\n")):
         findings.append(
             f"{path}:1: [RULE-FORMAT] Standalone AGENTS.md/GEMINI.md should not have YAML frontmatter."
         )
@@ -61,7 +67,7 @@ def scan_rule_file(path: Path) -> list[str]:
 
 
 def scan_readme(path: Path, repo_root: Path) -> list[str]:
-    """Audits README.md for broken local links, local paths, and Mermaid diagram syntax."""
+    """Audits README.md for broken local links, local paths, headings, and Mermaid headers/unclosed blocks (dark palette is in scan_readme_standards)."""
     try:
         text: str = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -70,71 +76,95 @@ def scan_readme(path: Path, repo_root: Path) -> list[str]:
     findings: list[str] = []
     lines: list[str] = text.splitlines()
 
-    in_fence: bool = False
-    for idx, line in enumerate(lines, start=1):
-        stripped_fence = line.strip()
-        if _FENCE_TOGGLE.match(stripped_fence):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
-        if _HEADING_AMP.match(line):
-            findings.append(
-                f"{path}:{idx}: [README-HEADING] Use 'and' instead of '&' in Markdown headings."
-            )
-        if _LOCAL_PATH.search(line):
-            findings.append(
-                f"{path}:{idx}: [DOCS-PORTABILITY] Machine-local filesystem path detected."
-            )
-
-        for match in _MD_LINK.finditer(line):
-            target = match.group(1).strip().split()[0]
-            if target.startswith(("http://", "https://", "mailto:", "#", "file://")):
-                continue
-            rel_path = target.split("#", 1)[0]
-            if not rel_path:
-                continue
-            resolved = (path.parent / rel_path).resolve()
-            if not resolved.exists() and not (repo_root / rel_path).exists():
-                findings.append(
-                    f"{path}:{idx}: [DOCS-LINK] Broken local link '{target}'."
-                )
-
+    fence_char: str = ""
+    fence_length: int = 0
     in_mermaid: bool = False
     in_mermaid_init: bool = False
     mermaid_start: int = 0
     mermaid_checked_header: bool = False
-    for idx, line in enumerate(lines, start=1):
+
+    for line_number, line in enumerate(lines, start=1):
         stripped = line.strip()
-        if not in_mermaid and _MERMAID_OPEN.match(stripped):
-            in_mermaid = True
-            in_mermaid_init = False
-            mermaid_start = idx
-            mermaid_checked_header = False
-            continue
-        if in_mermaid:
-            if stripped == "```":
+
+        if fence_length == 0:
+            match = _FENCE_TOGGLE.match(stripped)
+            if match:
+                marker, info = match.group(1), match.group(2)
+                if marker[0] == "~" or "`" not in info:
+                    fence_char = marker[0]
+                    fence_length = len(marker)
+                    if _MERMAID_OPEN.match(info.strip()):
+                        in_mermaid = True
+                        in_mermaid_init = False
+                        mermaid_start = line_number
+                        mermaid_checked_header = False
+                    else:
+                        in_mermaid = False
+                    continue
+        else:
+            close_match = re.match(
+                r"^(" + re.escape(fence_char) + r"{" + str(fence_length) + r",})\s*$",
+                stripped,
+            )
+            if close_match:
+                fence_char = ""
+                fence_length = 0
                 in_mermaid = False
                 in_mermaid_init = False
                 continue
-            if stripped.startswith("%%{"):
-                if not stripped.endswith("}%%"):
-                    in_mermaid_init = True
+
+            if in_mermaid:
+                if stripped.startswith("%%{"):
+                    if not stripped.endswith("}%%"):
+                        in_mermaid_init = True
+                    continue
+                if in_mermaid_init:
+                    if stripped.endswith("}%%"):
+                        in_mermaid_init = False
+                    continue
+                if (
+                    not mermaid_checked_header
+                    and stripped
+                    and not stripped.startswith("%%")
+                ):
+                    mermaid_checked_header = True
+                    if not stripped.startswith(_SUPPORTED_MERMAID):
+                        findings.append(
+                            f"{path}:{line_number}: [MERMAID] Unsupported or malformed diagram header '{stripped}'."
+                        )
+            continue
+
+        if _HEADING_AMP.match(line):
+            findings.append(
+                f"{path}:{line_number}: [README-HEADING] Use 'and' instead of '&' in Markdown headings."
+            )
+        if _LOCAL_PATH.search(line):
+            findings.append(
+                f"{path}:{line_number}: [DOCS-PORTABILITY] Machine-local filesystem path detected."
+            )
+
+        line_without_code = _strip_inline_code_spans(line)
+        for match_link in _MD_LINK.finditer(line_without_code):
+            parts = match_link.group(1).strip().split()
+            if not parts:
                 continue
-            if in_mermaid_init:
-                if stripped.endswith("}%%"):
-                    in_mermaid_init = False
+            target = parts[0]
+            if target.startswith(("http://", "https://", "mailto:", "#", "file://")):
                 continue
+            relative_path = target.split("#", 1)[0]
+            if not relative_path:
+                continue
+            resolved = (path.parent / relative_path).resolve()
+            unquoted = relative_path.replace("%20", " ")
             if (
-                not mermaid_checked_header
-                and stripped
-                and not stripped.startswith("%%")
+                not resolved.exists()
+                and not (repo_root / relative_path).exists()
+                and not (path.parent / unquoted).resolve().exists()
+                and not (repo_root / unquoted).exists()
             ):
-                mermaid_checked_header = True
-                if not stripped.startswith(_SUPPORTED_MERMAID):
-                    findings.append(
-                        f"{path}:{idx}: [MERMAID] Unsupported or malformed diagram header '{stripped}'."
-                    )
+                findings.append(
+                    f"{path}:{line_number}: [DOCS-LINK] Broken local link '{target}'."
+                )
 
     if in_mermaid:
         findings.append(
@@ -145,7 +175,7 @@ def scan_readme(path: Path, repo_root: Path) -> list[str]:
 
 
 def scan_readme_standards(path: Path) -> list[str]:
-    """Checks README.md for required readme-standards sections, badges, and dark Mermaid palette."""
+    """Checks README.md for required readme-standards sections and dark Mermaid palette."""
     try:
         text: str = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
@@ -153,9 +183,6 @@ def scan_readme_standards(path: Path) -> list[str]:
 
     findings: list[str] = []
     lower: str = text.lower()
-
-    if "shields.io" not in lower:
-        findings.append(f"{path}:1: [README-STANDARDS] Missing Shields.io badges.")
 
     required_markers: tuple[tuple[str, str], ...] = (
         ("what makes it interesting", "What Makes It Interesting"),
@@ -165,7 +192,7 @@ def scan_readme_standards(path: Path) -> list[str]:
         ("troubleshooting and faq", "Troubleshooting and FAQ"),
     )
     for needle, label in required_markers:
-        if needle not in lower:
+        if not re.search(rf"^#{{1,6}}\s+.*{re.escape(needle)}", lower, re.MULTILINE):
             findings.append(f"{path}:1: [README-STANDARDS] Missing '{label}' section.")
 
     if not re.search(
@@ -175,10 +202,49 @@ def scan_readme_standards(path: Path) -> list[str]:
             f"{path}:1: [README-STANDARDS] Missing 'Component | Technology | Role' Tech Stack table."
         )
 
-    if "```mermaid" in lower and "#000000" not in lower:
-        findings.append(
-            f"{path}:1: [README-STANDARDS] Mermaid diagram missing Dual Mermaid dark palette (#000000)."
-        )
+    lines: list[str] = text.splitlines()
+    fence_length: int = 0
+    in_mermaid: bool = False
+    mermaid_start: int = 0
+    current_mermaid_lines: list[str] = []
+    mermaid_blocks: list[tuple[int, list[str]]] = []
+
+    for line_number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if fence_length == 0:
+            match = _FENCE_TOGGLE.match(stripped)
+            if match:
+                backticks, info = match.group(1), match.group(2)
+                if "`" not in info:
+                    fence_length = len(backticks)
+                    if _MERMAID_OPEN.match(info.strip()):
+                        in_mermaid = True
+                        mermaid_start = line_number
+                        current_mermaid_lines = []
+                    else:
+                        in_mermaid = False
+                    continue
+        else:
+            close_match = re.match(r"^(`{" + str(fence_length) + r",})\s*$", stripped)
+            if close_match:
+                if in_mermaid:
+                    mermaid_blocks.append((mermaid_start, current_mermaid_lines))
+                fence_length = 0
+                in_mermaid = False
+                current_mermaid_lines = []
+                continue
+            if in_mermaid:
+                current_mermaid_lines.append(line)
+
+    if in_mermaid:
+        mermaid_blocks.append((mermaid_start, current_mermaid_lines))
+
+    for start_line, block_lines in mermaid_blocks:
+        block_content = "\n".join(block_lines).lower()
+        if not any(dark in block_content for dark in ("#000000", "#0b0b12", "#0c0814")):
+            findings.append(
+                f"{path}:{start_line}: [README-STANDARDS] Mermaid diagram missing Dual Mermaid dark palette (#000000)."
+            )
 
     return findings
 
@@ -186,7 +252,9 @@ def scan_readme_standards(path: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for read-only documentation and rule audit sweep."""
     parser = argparse.ArgumentParser(
-        description="Read-only AGENTS.md, GEMINI.md, and README.md audit sweep."
+        description=(
+            "Read-only AGENTS.md, GEMINI.md, README.md, and secondary guide audit sweep."
+        )
     )
     parser.add_argument(
         "root", nargs="?", default=".", help="Repository root directory."
@@ -199,11 +267,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--readme-standards",
         action="store_true",
-        help="Also check README.md against readme-standards sections, badges, and dark Mermaid palette.",
+        help="Also check README.md against readme-standards sections and dark Mermaid palette.",
     )
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
+    if not root.is_dir():
+        print(f"Error: Root directory '{args.root}' does not exist.", file=sys.stderr)
+        return 1
+
     findings: list[str] = []
     scanned: int = 0
 
@@ -219,6 +291,19 @@ def main(argv: list[str] | None = None) -> int:
         findings.extend(scan_readme(readme, root))
         if args.readme_standards:
             findings.extend(scan_readme_standards(readme))
+
+    for relative_path in (
+        "CONSTRAINTS.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "skills/README.md",
+        "Welcome.md",
+        "Templates/New Skill Template.md",
+    ):
+        guide = root / relative_path
+        if guide.is_file():
+            scanned += 1
+            findings.extend(scan_readme(guide, root))
 
     for line in findings:
         print(line)

@@ -6,11 +6,11 @@ description: >-
   drops, or resets.
 ---
 
-# Accidental Data Loss Prevention Protocol
+# Accidental data loss prevention protocol
 
 Operational safety manual designed to protect codebases, persistent databases, vector stores, and cloud infrastructure from unintended, destructive operations.
 
-## When to Use
+## When to use
 
 - Before running destructive filesystem, Git, database, vector store, or cloud commands
 - Reviewing cleanup, migration, or purge scripts that could cause irreversible data loss
@@ -18,7 +18,7 @@ Operational safety manual designed to protect codebases, persistent databases, v
 
 ---
 
-## 1. The Core Golden Rule: STOP AND VERIFY
+## 1. The core golden rule: STOP AND VERIFY
 
 > [!CAUTION]
 > **MANDATORY USER CONFIRMATION REQUIRED**:
@@ -28,7 +28,7 @@ Operational safety manual designed to protect codebases, persistent databases, v
 
 ---
 
-## 2. Threat Matrix & Prohibited Unconfirmed Actions
+## 2. Threat matrix and prohibited unconfirmed actions
 
 | Domain | High-Risk Destructive Operations | Safe Alternative / Pre-Check |
 | :--- | :--- | :--- |
@@ -40,9 +40,9 @@ Operational safety manual designed to protect codebases, persistent databases, v
 
 ---
 
-## 3. Local Filesystem & Vector Store Safeguards
+## 3. Local filesystem and vector store safeguards
 
-### A. Vector Stores & Local Databases
+### A. Vector stores and local databases
 
 - Never delete or re-index vector stores (`data/db/chroma/`, `chroma_store/`) without explicit user permission.
 - Always implement the **Resource Lazy Loading** pattern:
@@ -50,13 +50,13 @@ Operational safety manual designed to protect codebases, persistent databases, v
   ```python
   store_exists = persist_dirpath.exists() and any(persist_dirpath.iterdir())
   if use_existing and store_exists:
-      logging.info(f"Loading existing vector store from {persist_dirpath}")
+      logger.info("Loading existing vector store from %s", persist_dirpath)
       return Chroma(
           persist_directory=str(persist_dirpath), embedding_function=embedding_model
       )
   ```
 
-### B. Preserving Directory Skeletons (`.gitkeep`)
+### B. Preserving directory skeletons (`.gitkeep`)
 
 - When cleaning build artifacts, caches, or upload directories, never remove directory structures:
 
@@ -68,9 +68,9 @@ Operational safety manual designed to protect codebases, persistent databases, v
 
 ---
 
-## 4. Git & Version Control Safety
+## 4. Git and version control safety
 
-### Strict Prohibition on Destructive Git Commands
+### Strict prohibition on destructive Git commands
 
 Never execute state-altering or destructive Git commands autonomously:
 
@@ -90,9 +90,9 @@ Never execute state-altering or destructive Git commands autonomously:
 
 ---
 
-## 5. SQL & Database Mutation Safeguards
+## 5. SQL and database mutation safeguards
 
-### A. Pre-Flight Verification Queries
+### A. Pre-flight verification queries
 
 Before running any `DELETE` or `UPDATE` statement, run a read-only counting query:
 
@@ -104,14 +104,14 @@ SELECT COUNT(*) FROM conversations WHERE user_id = 'user_123';
 DELETE FROM conversations WHERE user_id = 'user_123';
 ```
 
-### B. Prohibited SQL Patterns
+### B. Prohibited SQL patterns
 
 - Never run `DROP TABLE`, `DROP DATABASE`, `DROP SCHEMA`, or `TRUNCATE` autonomously.
 - Never run `DELETE FROM <table>` without a specific, scoped `WHERE` clause.
 
 ---
 
-## 6. Pre-Execution Confirmation Checklist
+## 6. Pre-execution confirmation checklist
 
 Before executing any operation that modifies or deletes assets:
 

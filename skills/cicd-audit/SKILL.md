@@ -5,25 +5,25 @@ description: >-
   auditing workflows, action pinning, permissions, or container hygiene.
 ---
 
-# CI/CD & Container Audit (`cicd-audit`)
+# CI/CD and container audit (`cicd-audit`)
 
 Perform an evidence-based, read-only audit of CI/CD workflows, Dockerfiles, and supply-chain configs.
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify workflows, Dockerfiles, or lockfiles during an audit. If fixable findings are identified, present the proposed fixes and invoke `ask_question` with `is_multi_select: true` after the report so the user can select which fixes to apply.
+- **Read-Only Audit**: Never modify workflows, Dockerfiles, or lockfiles during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret stores.
 
 ---
 
-## Audit Workflow
+## Audit workflow
 
-### Phase 1: Deterministic CI/CD & Container Sweep
+### Phase 1: deterministic CI/CD and container sweep
 
-Run the bundled scanner:
+Run the bundled scanner [cicd_sweep.py](./scripts/cicd_sweep.py) (resolve relative to the active skill directory, e.g. `skills/cicd-audit/scripts/` or `~/.gemini/config/skills/cicd-audit/scripts/`):
 
 ```bash
-uv run --no-sync python .agents/skills/cicd-audit/scripts/cicd_sweep.py .
+python3 skills/cicd-audit/scripts/cicd_sweep.py . --strict
 ```
 
 Checks for:
@@ -32,7 +32,7 @@ Checks for:
 - **Dockerfile**: missing non-root `USER`, missing `HEALTHCHECK`, missing `dumb-init`/`tini` PID 1, `latest` base tags, `ADD` instead of `COPY`.
 - **`.dockerignore`**: missing exclusions for `.env`, `.git`, `.venv`.
 
-### Phase 2: Gate & Supply-Chain Review
+### Phase 2: gate and supply-chain review
 
 Consult [references/checklist.md](./references/checklist.md) and verify:
 
@@ -40,8 +40,16 @@ Consult [references/checklist.md](./references/checklist.md) and verify:
 - CI runs format, isort, lint, strict type-checking, tests (mock secrets only), and CodeQL/SAST.
 - `uv.lock` installed with `--frozen`; optional `uvx pip-audit` / `actionlint`.
 
-### Phase 3: Severity-Ranked Report
+### Phase 3: severity-ranked report
 
 Group findings by **Critical**, **High**, **Medium**, **Low** with exact `file://` line links and impact.
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
+
+---
+
+## Verification
+
+- `cicd_sweep.py` executed against the repository root.
+- Workflow pins, permissions, and container checks reported with exact file and line citations.
+- Zero `.env` files accessed.

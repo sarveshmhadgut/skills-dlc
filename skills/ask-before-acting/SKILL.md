@@ -1,17 +1,17 @@
 ---
 name: ask-before-acting
 description: >-
-  Guidelines for ask_question (plain-language options, multi-select checkboxes,
-  plan-first ordering, 1-to-1 parity, when to skip). Use when presenting plans,
-  fixes, or multi-choice prompts.
+  Guidelines for ask_question (plain options, multi-select, plan-first, 1-to-1
+  parity). Use when explicitly invoked via /ask-before-acting or
+  $ask-before-acting.
 ---
 
-# `ask_question` Usage Standards
+# `ask_question` usage standards
 
-Follow this flow for every turn:
+Follow this flow only when the user explicitly invokes `/ask-before-acting` or `$ask-before-acting`:
 `User Query -> AI Response (mandatory) -> Implementation Plan (when proposing changes) -> ask_question (multi-select approval)`.
 
-Invoke `ask_question` (`is_multi_select: true`) whenever proposing an `Implementation Plan`, presenting fixable audit findings, or clarifying ambiguous choices. Skip `ask_question` for pure Q&A, diagnostics without proposed edits, and trivial yes/no confirmations.
+Do not auto-invoke `ask_question` on ordinary turns unless the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`. When invoked, use `ask_question` (`is_multi_select: true`) for proposing an `Implementation Plan`, presenting fixable audit findings, or clarifying ambiguous choices. Skip `ask_question` for pure Q&A, diagnostics without proposed edits, and trivial yes/no confirmations.
 
 ## Core rules
 
@@ -57,3 +57,12 @@ Invoke `ask_question` (`is_multi_select: true`) whenever proposing an `Implement
 - **Trivial Yes/No**: Simple confirmations when no multi-step plan is involved.
 - **Explicit User Override**: When the user explicitly asks for commands to run manually instead (e.g. `/git-commit-standards` where the user prefers manual `git` commands).
 - **`/grill-me` Quizzes / Interview Prep**: Omit `(Recommended)` on the correct answer and randomize option order instead of placing the correct answer first.
+
+## Verification
+
+- Confirm every actionable plan item maps 1-to-1 to a plain-language checkbox option with no `"Skip"` option and zero trailing prompt text.
+- Run the bundled determinism harness [test_determinism.py](./scripts/test_determinism.py) against [fixtures.json](./scripts/fixtures.json):
+
+```bash
+uvx pytest@9.2.0 skills/ask-before-acting/scripts/test_determinism.py
+```

@@ -1,6 +1,6 @@
-# Hardened Dockerfile Templates & Configuration
+# Hardened Dockerfile templates and configuration
 
-Production-grade Dockerfile architectures for modern Python services and APIs.
+Dockerfile examples for Python services and APIs.
 
 ---
 
@@ -15,7 +15,7 @@ Production-grade Dockerfile architectures for modern Python services and APIs.
 FROM python:3.14-slim AS builder
 
 # Install uv from the official Astral binary distribution
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /uvx /bin/
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -125,7 +125,7 @@ docs/
 
 ---
 
-## 3. Recommended Build & Run Commands
+## 3. Recommended Build and Run Commands
 
 ### Build with BuildKit Caching
 

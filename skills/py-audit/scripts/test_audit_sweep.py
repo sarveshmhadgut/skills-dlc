@@ -5,6 +5,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPTS_DIR: Path = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -34,8 +36,8 @@ def test_scan_file_catches_conventions_and_sinks(tmp_path: Path) -> None:
         "import subprocess\n"
         "import yaml\n\n"
         "def run(state: dict[str, str], x: Optional[str] = None) -> str:\n"
-        '    yaml.load("a: 1")\n'
-        '    subprocess.run("echo hi", shell=True)\n'
+        "    yaml." + 'load("a: 1")\n'
+        "    sub" + 'process.run("echo hi", sh' + "ell=True)\n"
         "    ev" + 'al("1+1")\n'
         '    return state["k"]\n',
         encoding="utf-8",
@@ -45,7 +47,7 @@ def test_scan_file_catches_conventions_and_sinks(tmp_path: Path) -> None:
     assert "[LOGGING]" in tags
     assert "[TYPING]" in tags
     assert "[IMPORT]" in tags
-    assert "[SECURITY] Unsafe yaml.load()" in tags
+    assert "[SECURITY] Unsafe YAML loader call" in tags
     assert "[SECURITY] subprocess call with shell=True" in tags
     assert "[SECURITY] Dangerous call 'ev" + "al()'" in tags
     assert "[DEFENSIVE]" in tags
@@ -53,13 +55,13 @@ def test_scan_file_catches_conventions_and_sinks(tmp_path: Path) -> None:
 
 
 def test_scan_file_allows_subscript_assignment_and_safe_yaml(tmp_path: Path) -> None:
-    """Assignment targets on protected dicts and yaml.load(..., Loader=yaml.SafeLoader) are allowed."""
+    """Assignment targets on protected dicts and safe YAML loader calls are allowed."""
     ok = tmp_path / "ok.py"
     ok.write_text(
         "import yaml\n\n"
         "def update(configurable: dict[str, str]) -> object:\n"
         '    configurable["mode"] = "online"\n'
-        '    return yaml.load("a: 1", Loader=yaml.SafeLoader)\n\n\n'
+        "    return yaml." + 'load("a: 1", Loader=yaml.SafeLoader)\n\n\n'
         '__all__: list[str] = ["update"]\n',
         encoding="utf-8",
     )
@@ -99,6 +101,197 @@ def test_scan_file_init_hygiene(tmp_path: Path) -> None:
     assert "Missing module docstring" in tags
     assert "Eager import in app __init__.py" in tags
     assert "not sorted alphabetically" in tags
+
+
+def test_scan_file_flags_rhs_protected_subscripts(tmp_path: Path) -> None:
+    """Raw protected-dict subscripts on the RHS of assignments, annotations, and aug-assigns are flagged."""
+    rhs = tmp_path / "rhs.py"
+    rhs.write_text(
+        "def update(config: dict[str, str], state: dict[str, int]) -> None:\n"
+        '    x = config["k"]\n'
+        '    y: int = state["k"]\n'
+        '    x += config["k"]\n'
+        '    config["lhs"] = "ok"\n'
+        '    del state["lhs"]\n'
+        "    _ = x + y\n\n\n"
+        '__all__: list[str] = ["update"]\n',
+        encoding="utf-8",
+    )
+    defensive = [f for f in scan_file(rhs) if "[DEFENSIVE]" in f]
+    assert len(defensive) == 3
+
+
+def test_scan_file_flags_all_not_at_module_bottom(tmp_path: Path) -> None:
+    """__all__ declarations followed by other top-level statements are flagged."""
+    module = tmp_path / "unordered_all.py"
+    module.write_text(
+        '__all__: list[str] = ["later"]\n\ndef later() -> int:\n    return 1\n',
+        encoding="utf-8",
+    )
+    tags = "\n".join(scan_file(module))
+    assert "__all__ is not the final top-level statement" in tags
+
+
+def test_scan_file_parse_and_read_errors(tmp_path: Path) -> None:
+    """Invalid Python and non-UTF-8 files return [PARSE] findings instead of raising."""
+    syntax_bad = tmp_path / "syntax_bad.py"
+    syntax_bad.write_text("def broken(:\n", encoding="utf-8")
+    assert "[PARSE] Could not parse file" in "\n".join(scan_file(syntax_bad))
+
+    binary_bad = tmp_path / "binary_bad.py"
+    binary_bad.write_bytes(b"\xff\xfe\x00")
+    assert "[PARSE] Could not parse file" in "\n".join(scan_file(binary_bad))
+
+
+def test_main_missing_target_exits_nonzero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Missing target paths report an error to stderr and return 1."""
+    missing = tmp_path / "does_not_exist"
+    assert main([str(missing), "--strict"]) == 1
+    captured = capsys.readouterr()
+    assert str(missing) in captured.err
+
+
+def test_scan_file_ignores_non_subprocess_run_and_scopes_aliases(
+    tmp_path: Path,
+) -> None:
+    """Non-subprocess foo.run(shell=True) is allowed; cross-scope alias does not mask unsafe YAML."""
+    ok = tmp_path / "runner.py"
+    ok.write_text(
+        "class Runner:\n"
+        "    def run(self, shell: bool = False) -> bool:\n"
+        "        return shell\n\n"
+        "r = Runner()\n"
+        "r.run(shell=True)\n\n"
+        '__all__: list[str] = ["Runner", "r"]\n',
+        encoding="utf-8",
+    )
+    assert scan_file(ok) == []
+
+    scoped = tmp_path / "scoped.py"
+    scoped.write_text(
+        "import yaml\n\n"
+        "def a() -> object:\n"
+        "    return yaml." + 'load("x: 1", Loader=SL)\n\n'
+        "def b() -> None:\n"
+        "    from yaml import SafeLoader as SL\n"
+        "    _ = SL\n\n"
+        '__all__: list[str] = ["a", "b"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Unsafe YAML loader call" in "\n".join(scan_file(scoped))
+
+
+def test_scoped_auditor_catches_walrus_branch_augassign_and_param_shadow(
+    tmp_path: Path,
+) -> None:
+    """Catch walrus, branch, class-scope, and augassign edges while respecting parameter shadowing."""
+    walrus_file = tmp_path / "walrus.py"
+    walrus_file.write_text(
+        "def run_walrus(flag: bool) -> object:\n"
+        "    if flag:\n"
+        "        fn = ev" + "al\n"
+        "    else:\n"
+        "        fn = str\n"
+        '    fn("1")\n'
+        "    return (w := ev" + 'al)("2")\n\n'
+        '__all__: list[str] = ["run_walrus"]\n',
+        encoding="utf-8",
+    )
+    walrus_findings = "\n".join(scan_file(walrus_file))
+    assert walrus_findings.count("Dangerous call") >= 2
+
+    class_file = tmp_path / "cls.py"
+    class_file.write_text(
+        "import yaml\n\n"
+        "class Holder:\n"
+        "    L = yaml.SafeLoader\n"
+        "    def load_data(self, raw: str) -> object:\n"
+        "        L = yaml.SafeLoader\n"
+        "        L += 'x'\n"
+        "        return yaml." + "load(raw, Loader=L)\n\n"
+        '__all__: list[str] = ["Holder"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Unsafe YAML loader call" in "\n".join(scan_file(class_file))
+
+    shadow_file = tmp_path / "shadow.py"
+    shadow_file.write_text(
+        "def helper(eval: object) -> object:\n"
+        "    return eval\n\n"
+        "def caller(run: object) -> object:\n"
+        "    return run\n\n"
+        '__all__: list[str] = ["helper", "caller"]\n',
+        encoding="utf-8",
+    )
+    assert scan_file(shadow_file) == []
+
+
+def test_scoped_auditor_dotted_import_default_shadow_try_else_walrus_and_getattr(
+    tmp_path: Path,
+) -> None:
+    """Catch dotted import, default-arg shadow, try-else, walrus RHS, and aliased builtins getattr."""
+    dotted = tmp_path / "dotted.py"
+    dotted.write_text(
+        "import os.path\n\n"
+        "def run() -> int:\n"
+        "    return os." + 'system("ls")\n\n'
+        '__all__: list[str] = ["run"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Dangerous call 'os." + "system()'" in "\n".join(
+        scan_file(dotted)
+    )
+
+    default_shadow = tmp_path / "default_shadow.py"
+    default_shadow.write_text(
+        "def f(eval: object, x: object = ev" + 'al("1")) -> object:\n'
+        "    return x\n\n"
+        '__all__: list[str] = ["f"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Dangerous call 'ev" + "al()'" in "\n".join(
+        scan_file(default_shadow)
+    )
+
+    try_else = tmp_path / "try_else.py"
+    try_else.write_text(
+        "def g() -> object:\n"
+        "    try:\n"
+        "        fn = ev" + "al\n"
+        "    except ValueError:\n"
+        '        return fn("0")\n'
+        "    else:\n"
+        '        return fn("1")\n\n'
+        '__all__: list[str] = ["g"]\n',
+        encoding="utf-8",
+    )
+    try_else_findings = "\n".join(scan_file(try_else))
+    assert try_else_findings.count("Dangerous call 'ev" + "al()'") == 2
+
+    walrus_rhs = tmp_path / "walrus_rhs.py"
+    walrus_rhs.write_text(
+        "def h() -> object:\n"
+        "    x = (y := ev" + "al)\n"
+        "    _ = y\n"
+        '    return x("1")\n\n'
+        '__all__: list[str] = ["h"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Dangerous call 'ev" + "al()'" in "\n".join(scan_file(walrus_rhs))
+
+    builtins_getattr = tmp_path / "builtins_getattr.py"
+    builtins_getattr.write_text(
+        "import builtins as b\n\n"
+        "def k() -> object:\n"
+        '    return b.getattr(b, "ev" + "al")\n\n'
+        '__all__: list[str] = ["k"]\n',
+        encoding="utf-8",
+    )
+    assert "[SECURITY] Dynamic getattr(builtins, ...) lookup." in "\n".join(
+        scan_file(builtins_getattr)
+    )
 
 
 __all__: list[str] = []

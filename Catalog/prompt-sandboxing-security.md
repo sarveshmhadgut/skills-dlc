@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/security
-description: "Secures LLM apps against prompt injection and data leakage (OWASP LLM Top 10, XML sandboxing, Pydantic guardrails, slug sanitization). Use when designing LLM prompts or tool boundaries."
+description: "Defends LLM apps against prompt injection and leaks (OWASP LLM, XML tags, Pydantic, slug safety). Use when designing prompts or tools."
 source: skills/prompt-sandboxing-security/SKILL.md
 ---
 
 # prompt-sandboxing-security
 
-> **Trigger**: Secures LLM apps against prompt injection and data leakage (OWASP LLM Top 10, XML sandboxing, Pydantic guardrails, slug sanitization). Use when designing LLM prompts or tool boundaries.
+> **Trigger**: Defends LLM apps against prompt injection and leaks (OWASP LLM, XML tags, Pydantic, slug safety). Use when designing prompts or tools.
 
 **Related**: [[Catalog/security-privacy-audit|security-privacy-audit]] • [[Catalog/langgraph-agentic-patterns|langgraph-agentic-patterns]]
 **Assets**: `references/`

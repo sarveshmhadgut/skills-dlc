@@ -1,4 +1,4 @@
-# Frosty Dots UI: Tokens & Reference Recipes
+# Frosty Dots UI: Tokens and Reference Recipes
 
 ## 1. Core `:root` Design Tokens
 
@@ -101,7 +101,7 @@ header::before {
 .header-blur > span:nth-child(6) { backdrop-filter: blur(16px); mask-image: linear-gradient(to top, transparent 64%, black 92%); }
 ```
 
-## 3. Inverted `5px` Halftone & Water Ripple Recipe
+## 3. Inverted `5px` Halftone and Water Ripple Recipe
 
 ```css
 @property --ripple-r { syntax: '<length>'; inherits: true; initial-value: 0px; }

@@ -2,7 +2,7 @@
 tags:
   - skill
   - domain/devops
-description: "Hardened production Dockerfiles (multi-stage, non-root, uv caching, minimal base, PID 1 signals, healthchecks, .dockerignore). Use when authoring or hardening containers."
+description: "Hardened Dockerfiles (multi-stage, non-root, uv cache, PID 1, healthchecks, .dockerignore). Use when hardening containers."
 source: skills/container-hardening/SKILL.md
 ---
 

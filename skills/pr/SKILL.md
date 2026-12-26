@@ -1,12 +1,11 @@
 ---
 name: pr
 description: >-
-  Write concise, evidence-backed pull request descriptions with Summary visuals,
-  Before/After verification, and Merge Danger assessment. Use when drafting or
-  updating a PR body.
+  Draft concise, evidence-backed PR descriptions (Summary visuals, Before/After
+  proof, Merge Danger). Use when writing or updating PR bodies.
 ---
 
-# PR Description Standard
+# PR description standard
 
 Skip preambles, keep prose brief, use domain terms from `GLOSSARY.md`, and structure every PR body with:
 
@@ -26,7 +25,7 @@ Skip preambles, keep prose brief, use domain terms from `GLOSSARY.md`, and struc
 **Blast Radius:** <one-word scope> — <brief note>
 ```
 
-## Choosing the Summary View
+## Choosing the summary view
 
 - **Logic / algorithm**: Short pseudocode or control-flow `diff`
 - **Call flow**: Indented call tree or Mermaid `sequenceDiagram`
@@ -35,5 +34,8 @@ Skip preambles, keep prose brief, use domain terms from `GLOSSARY.md`, and struc
 
 ## Verification
 
-- [ ] Summary uses the smallest visual/diff representation that makes the change clear
-- [ ] Evidence cites directly observed Before/After commands or test output
+Verify diff scope and observed checks before posting or updating the PR body (`git diff --stat` / `gh pr diff --name-only`):
+
+- [ ] Summary uses the smallest visual or diff representation that makes the change clear
+- [ ] Evidence cites exact Before/After commands, outputs, or screenshots observed in this session
+- [ ] Merge Danger specifies `Door` (`one-way` or `two-way`) and `Blast Radius` based on inspected callers

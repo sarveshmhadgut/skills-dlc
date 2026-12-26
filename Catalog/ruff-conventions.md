@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/python
-description: "Ruff linting, formatting, and isort standards for modern Python (E, W, F, I, UP rules, zero dead code F401/F841, E402 handling, and uv CLI runbooks). Use when configuring, running, or fixing Ruff checks in Python projects."
+description: "Ruff linting, formatting, and isort rules (E, W, F, I, UP, F401/F841, E402, uv CLI). Use when configuring or fixing Ruff checks."
 source: skills/ruff-conventions/SKILL.md
 ---
 
 # ruff-conventions
 
-> **Trigger**: Ruff linting, formatting, and isort standards for modern Python (E, W, F, I, UP rules, zero dead code F401/F841, E402 handling, and uv CLI runbooks). Use when configuring, running, or fixing Ruff checks in Python projects.
+> **Trigger**: Ruff linting, formatting, and isort rules (E, W, F, I, UP, F401/F841, E402, uv CLI). Use when configuring or fixing Ruff checks.
 
 **Related**: [[Catalog/coding-standards|coding-standards]] • [[Catalog/release-engineering-ci|release-engineering-ci]]
 **Assets**: `references/`

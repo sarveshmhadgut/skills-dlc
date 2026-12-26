@@ -1,16 +1,15 @@
 ---
 name: container-hardening
 description: >-
-  Hardened production Dockerfiles (multi-stage, non-root, uv caching, minimal
-  base, PID 1 signals, healthchecks, .dockerignore). Use when authoring or
-  hardening containers.
+  Hardened Dockerfiles (multi-stage, non-root, uv cache, PID 1, healthchecks,
+  .dockerignore). Use when hardening containers.
 ---
 
-# Production Container Hardening Guide
+# Production container hardening guide
 
-Specification for constructing lightweight, secure, and reproducible Docker containers for Python applications, GenAI services, and microservices.
+Guidance for building secure, reproducible Docker containers for Python applications, GenAI services, and microservices.
 
-## When to Use
+## When to use
 
 - Writing or reviewing a `Dockerfile`, `docker-compose.yml`, or `.dockerignore`
 - Hardening an existing container image for production deployment
@@ -18,11 +17,11 @@ Specification for constructing lightweight, secure, and reproducible Docker cont
 
 ---
 
-## 1. Core Security Tenets
+## 1. Core security tenets
 
-Un-hardened containers introduce critical attack surfaces: running as `root` grants container breakout risks, bloated base images harbor known CVEs, and missing PID 1 process management causes zombie processes and hung deployments.
+Running as `root` increases container breakout risk, large base images include more packages with known CVEs, and missing PID 1 process management can leave zombie processes or delay shutdown.
 
-### Mandatory Security Controls
+### Mandatory security controls
 
 1. **Non-Root Execution**: Never run as default `root`. Always create and switch to a dedicated unprivileged user (`UID 10001`).
 2. **Multi-Stage Builds**: Separate the build environment (compilers, build tools, wheels) from the final runtime image.
@@ -32,11 +31,11 @@ Un-hardened containers introduce critical attack surfaces: running as `root` gra
 
 ---
 
-## 2. Fast & Deterministic Builds with `uv`
+## 2. Fast and deterministic builds with `uv`
 
-Modern Python containerization leverages `uv` for sub-second dependency installation:
+Use `uv` to install dependencies and cache them between container builds:
 
-### Cache Mounts
+### Cache mounts
 
 Use BuildKit cache mounts (`--mount=type=cache,target=/root/.cache/uv`) so dependencies are cached between build runs without inflating layer sizes:
 
@@ -45,13 +44,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
 ```
 
-### Virtualenv Isolation
+### Virtualenv isolation
 
 Install into a dedicated virtual environment (`/app/.venv`) in the builder stage, and copy only the virtual environment and explicit runtime directories (`src/`, `config/`, `pyproject.toml`, model artifacts) into the runtime stage. Never `COPY --from=builder /app /app` after copying `/app/.venv`, which duplicates the `.venv` layer.
 
 ---
 
-## 3. Production Multi-Stage Anatomy
+## 3. Production multi-stage anatomy
 
 A hardened container follows this two-stage pipeline:
 
@@ -76,9 +75,9 @@ A hardened container follows this two-stage pipeline:
 
 ---
 
-## 4. Healthchecks & Signal Handling
+## 4. Healthchecks and signal handling
 
-### Healthcheck Directives
+### Healthcheck directives
 
 Every network service must declare an automated healthcheck so orchestrators (Kubernetes, Docker Swarm, ECS) can detect unresponsive processes. Use `--start-period=30s` (or higher) when ML/embedding models load during startup `lifespan`:
 
@@ -87,7 +86,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')" || exit 1
 ```
 
-### Signal Propagation
+### Signal propagation
 
 Use `dumb-init` as the container `ENTRYPOINT` to ensure process signals (`SIGTERM`, `SIGINT`) reach the application server cleanly:
 
@@ -98,7 +97,7 @@ CMD ["python", "main.py"]
 
 ---
 
-## 5. `.dockerignore` Hygiene
+## 5. `.dockerignore` hygiene
 
 Never allow secrets, virtual environments, or local caches to enter Docker build context.
 

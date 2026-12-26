@@ -1,4 +1,4 @@
-# Security & Sandboxing Implementation Patterns
+# Security and Sandboxing Implementation Patterns
 
 Reference implementations and code snippets for applying OWASP LLM defenses across Python applications.
 
@@ -60,7 +60,7 @@ class EvaluationSchema(BaseModel):
 
 ---
 
-## 3. Filesystem & Metadata Slug Sanitization
+## 3. Filesystem and Metadata Slug Sanitization
 
 Prevent directory traversal (`../../`) and special character exploitation:
 
@@ -87,7 +87,7 @@ def sanitize_filename_slug(name: str, max_length: int = 80) -> str:
 
 ---
 
-## 4. Secret & Token Masking Filter for Loggers
+## 4. Secret and Token Masking Filter for Loggers
 
 Ensure credentials never leak into persistent disk logs or terminal streams:
 

@@ -1,10 +1,10 @@
-# Code Quality & Standards Pre-Flight Checklist
+# Code Quality and Standards Pre-Flight Checklist
 
 Use this checklist before submitting code, opening pull requests, or concluding implementation tasks.
 
 ---
 
-## 1. Security & Credentials
+## 1. Security and Credentials
 
 - [ ] **No `.env` Inspection**: Code and tests never read, inspect, or log secret files.
 - [ ] **XML Delimiters Applied**: Untrusted user inputs, external documents, and search snippets are wrapped in explicit XML tags (`<query>`, `<context>`).
@@ -14,7 +14,7 @@ Use this checklist before submitting code, opening pull requests, or concluding 
 
 ---
 
-## 2. Typing & Modern Syntax (Python 3.14+)
+## 2. Typing and Modern Syntax (Python 3.14+)
 
 - [ ] **Strict Typing**: All function parameters, return types, class fields, and module constants are explicitly type-annotated.
 - [ ] **Intermediate Runnables Typed**: All intermediate LangChain chains and runnables have explicit type annotations.
@@ -25,7 +25,7 @@ Use this checklist before submitting code, opening pull requests, or concluding 
 
 ---
 
-## 3. Modular Architecture & Imports
+## 3. Modular Architecture and Imports
 
 - [ ] **No Relative Imports**: Absolute package-root imports used exclusively (`from src.core import ...`, never `from .` or `from ..`).
 - [ ] **Clean Module Exports**: `__all__` is placed at the very bottom of the module, exposing only the intended public API.
@@ -34,7 +34,7 @@ Use this checklist before submitting code, opening pull requests, or concluding 
 
 ---
 
-## 4. Defensive Conventions & Naming
+## 4. Defensive Conventions and Naming
 
 - [ ] **Defensive Dictionary Access**: All state and config reads use `.get(key, default)`. No raw bracket subscripting (`state[key]`).
 - [ ] **Strict Path Naming**: Variables use `*_DIRPATH` for directory paths, `*_DIRNAME` for directory names, `*_FILEPATH` for file paths, `*_FILENAME` for file names.
@@ -44,7 +44,7 @@ Use this checklist before submitting code, opening pull requests, or concluding 
 
 ---
 
-## 5. Agentic Workflows & External Tools
+## 5. Agentic Workflows and External Tools
 
 - [ ] **Pure Node Functions**: Nodes return dictionaries of state updates rather than mutating inputs directly.
 - [ ] **Graph Boundaries**: Explicit `START` and `END` constants used from `langgraph.graph`.
@@ -54,7 +54,7 @@ Use this checklist before submitting code, opening pull requests, or concluding 
 
 ---
 
-## 6. Automated Tooling & Quality Gates
+## 6. Automated Tooling and Quality Gates
 
 ```bash
 # Run auto-fix, lint, and formatting

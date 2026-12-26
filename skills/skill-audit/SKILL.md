@@ -5,33 +5,33 @@ description: >-
   catalog/symlink alignment). Use when reviewing, linting, or scoring skills.
 ---
 
-# Agent Skills Audit
+# Agent skills audit
 
 Systematic evaluation of `SKILL.md` packages across discoverability, structural
 integrity, token efficiency, and supply-chain security.
 
-## When to Use
+## When to use
 
 - Auditing a local skills repository (e.g., before committing or syncing skills)
 - Evaluating a third-party or community `SKILL.md` package for security risks
 - Diagnosing why an agent fails to trigger or misroutes a skill
 - Checking catalog drift, broken links, or symlink synchronization
 
-## Audit Workflow
+## Audit workflow
 
-### 1. Deterministic Static Scan
+### 1. Deterministic static scan
 
 Run the bundled static analyzer first to catch mechanical, structural, and
 security issues without consuming context:
 
 ```bash
-python3 skill-audit/scripts/audit_skills.py .
+python3 skills/skill-audit/scripts/audit_skills.py skills
 ```
 
 Pass `--json` for machine-readable output or `--skill <name>` to scope to a
 single skill directory.
 
-### 2. Qualitative 4-Pillar Review
+### 2. Qualitative 4-pillar review
 
 Inspect the flagged skills (and any newly added skills) against four core pillars:
 
@@ -61,11 +61,11 @@ Inspect the flagged skills (and any newly added skills) against four core pillar
 
 4. **Repository, Directory & Sync Alignment**
    - Skill is registered in the repository `README.md` catalog (if present).
-   - Symlink status in `~/.gemini/config/skills/` is clean (`./sync_skills.sh --status`) with no dangling symlinks.
+   - Symlink status in `~/.gemini/config/skills/` is clean (`./skills/sync_skills.sh --status`) with no dangling symlinks.
    - No orphaned subdirectories without `SKILL.md` or high-overlap trigger descriptions across sibling skills.
    - Combined startup index (`name` + `description`) stays within a healthy token budget.
 
-### 3. Severity-Ranked Report
+### 3. Severity-ranked report
 
 Consult [the grading rubric](./references/rubric.md) and output findings grouped
 by severity:
@@ -76,13 +76,13 @@ by severity:
   verification gates, or catalog drift.
 - **Info**: Token-bloat opportunities, style/markdownlint improvements.
 
-Provide concrete remediation diffs for every `Critical` and `Warning` finding. If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+Provide concrete remediation diffs for every `Critical` and `Warning` finding. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 
 ## Verification
 
 Before concluding an audit or applying remediations:
 
-1. Re-run `python3 skills/skill-audit/scripts/audit_skills.py skills` and confirm zero `Critical` findings (includes vault catalog, count parity, markdown/wikilink, and canvas overlap checks).
-2. Run bundled script tests (`uvx pytest skills/*/scripts/test_*.py`) and `python3 .github/scripts/check_catalog.py`.
-3. Run markdownlint if configured (`npx markdownlint-cli2 "**/*.md"` or repo linter).
+1. Re-run `python3 skills/skill-audit/scripts/audit_skills.py skills --strict` and confirm zero `Critical` or `Warning` findings (includes vault catalog, count parity, markdown/wikilink, and canvas overlap checks).
+2. Run bundled script tests (`uvx pytest@9.2.0 skills/ .github/scripts/`) and `python3 .github/scripts/check_catalog.py`.
+3. Run markdownlint matching `.github/workflows/validate.yml` scopes (`npx --yes markdownlint-cli2@0.24.2 README.md CONSTRAINTS.md CONTRIBUTING.md SECURITY.md "skills/**/*.md" "Templates/**/*.md" --config skills/.markdownlint.json` and `npx --yes markdownlint-cli2@0.24.2 Welcome.md "Catalog/**/*.md" --config .markdownlint.json`).
 4. Run `./skills/sync_skills.sh --status` to confirm global discovery alignment.

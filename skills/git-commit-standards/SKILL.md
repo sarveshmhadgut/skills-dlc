@@ -1,16 +1,15 @@
 ---
 name: git-commit-standards
 description: >-
-  Git and GitHub commit message standard (Conventional Commits 1.0.0, 50/72 rule,
-  imperative mood, trailers). Use when drafting, formatting, or validating commits
-  and PR titles.
+  Conventional Commits 1.0.0 standard (50/72 rule, imperative mood, trailers).
+  Use when drafting, formatting, or validating commits and PR titles.
 ---
 
-# Git & GitHub Commit Message Standards
+# Git and GitHub commit message standards
 
 Write clear, focused commit messages that read like a clean changelog for teammates and tools alike.
 
-## Commit Format (Conventional Commits)
+## Commit format (conventional commits)
 
 ```text
 <type>(<optional scope>)<!>: <short summary>
@@ -20,7 +19,7 @@ Write clear, focused commit messages that read like a clean changelog for teamma
 [optional footer(s): BREAKING CHANGE, Closes #123, Co-authored-by]
 ```
 
-### Common Types
+### Common types
 
 | Type | When to Use | Release Impact |
 | :--- | :--- | :--- |
@@ -36,11 +35,11 @@ Write clear, focused commit messages that read like a clean changelog for teamma
 | `chore` | Routine maintenance (`.gitignore`, tooling) | None |
 | `revert` | Undoes a previous commit (`Refs: <sha>`) | Varies |
 
-### Breaking Changes
+### Breaking changes
 
 If a change breaks existing APIs or behavior, add `!` after the type/scope and include a `BREAKING CHANGE:` note at the bottom explaining how to migrate.
 
-## Writing Rules (50/72 Rule)
+## Writing rules (50/72 rule)
 
 1. **Keep the subject short**: Aim for **50 characters or fewer** (72 max).
 2. **Use action verbs**: Start with `"add"`, `"fix"`, or `"remove"` (not `"added"` or `"fixes"`). Think: *"If applied, this commit will `<subject>`."*
@@ -49,7 +48,7 @@ If a change breaks existing APIs or behavior, add `!` after the type/scope and i
 5. **Wrap body lines at 72 characters**: Explain **what** changed and **why**. The diff already shows how.
 6. **Keep commits focused**: One topic per commit; don't mix unrelated cleanups with bug fixes.
 
-## Issue Links & Credits
+## Issue links and credits
 
 Add trailers at the bottom after a blank line:
 
@@ -57,7 +56,7 @@ Add trailers at the bottom after a blank line:
 - **Credit co-authors**: `Co-authored-by: Name <email@example.com>`
 - **Sign-off**: `Signed-off-by: Name <email@example.com>`
 
-## Branching & Merge Policy
+## Branching and merge policy
 
 - **Trunk-based flow**: Keep `main` always green and releasable. Branch off `main` for every change and delete merged branches promptly.
 - **Branch naming**: Use `<type>/<short-kebab-slug>` matching commit types (for example, `feat/prompt-audit`, `fix/symlink-stat`, `docs/constraints`).
@@ -66,11 +65,11 @@ Add trailers at the bottom after a blank line:
   - **Squash-merge** feature/fix branches into `main` so each PR becomes one Conventional Commit on history.
   - **Rebase** your branch onto `main` locally only before merge to resolve conflicts cleanly; never force-push shared branches.
 
-## Pre-Commit Workflow
+## Pre-commit workflow
 
 1. Check what's changed first (`git status` and `git diff --staged`).
 2. Make sure no secrets (`.env`, API keys, tokens) or stray files are staged.
-3. If changes cover multiple topics, invoke `ask_question` (`is_multi_select: true`) to ask whether the user wants **Separate commits (one per topic)**, **One combined commit**, or **Both**.
+3. If changes cover multiple topics, ask whether the user wants **Separate commits (one per topic)**, **One combined commit**, or **Both** (use plain text by default, or `ask_question` with `is_multi_select: true` when `/ask-before-acting` is invoked).
 4. Show each drafted commit as a ready-to-run `git commit` command (e.g., `git commit -m "<subject>" -m "<body>"`, prefixed with `git add <paths> &&` if files are unstaged). See [examples.md](./references/examples.md) for multi-line or breaking-change examples.
 5. Confirm with the user before running `git commit` or `git push`.
 

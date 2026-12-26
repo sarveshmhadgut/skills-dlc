@@ -1,4 +1,4 @@
-# Commit Message Examples & Templates
+# Commit message examples and templates
 
 ## Good Examples
 
@@ -8,7 +8,7 @@
 feat(auth): add HMAC-SHA256 session cookie verification
 ```
 
-### Bug Fix with Body & GitHub Issue Link
+### Bug Fix with Body and GitHub Issue Link
 
 ```text
 fix(audit): prevent shebang lines from triggering dotfile warning
@@ -40,6 +40,6 @@ Causes WebGL2 context loss on Safari 17.
 
 ## Anti-Patterns to Avoid
 
-- `update files` — vague, no type, no scope, no intent.
-- `fix: Fixed the bug in login.` — past tense, capitalized after colon, trailing period.
-- `feat: add auth, update README, and reformat tests` — non-atomic commit bundling unrelated changes.
+- `update files`: vague, with no type, scope, or intent.
+- `fix: Fixed the bug in login.`: past tense, capitalization after the colon, and a trailing period.
+- `feat: add auth, update README, and reformat tests`: bundles unrelated changes into one non-atomic commit.

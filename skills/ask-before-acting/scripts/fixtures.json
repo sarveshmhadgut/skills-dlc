@@ -20,23 +20,28 @@
     "expect_ask_question": false
   },
   {
-    "id": "code_change",
+    "id": "code_change_no_trigger",
     "query": "Add logging to sync_skills.sh and update README.md.",
+    "expect_ask_question": false
+  },
+  {
+    "id": "code_change",
+    "query": "/ask-before-acting Add logging to sync_skills.sh and update README.md.",
     "expect_ask_question": true
   },
   {
     "id": "multi_step_refactor",
-    "query": "Refactor the auth middleware to reject expired JWT tokens and add tests.",
+    "query": "/ask-before-acting Refactor the auth middleware to reject expired JWT tokens and add tests.",
     "expect_ask_question": true
   },
   {
     "id": "audit_with_fixes",
-    "query": "Audit skills/ask-before-acting/SKILL.md and propose fixes for any lint issues.",
+    "query": "$ask-before-acting Audit skills/ask-before-acting/SKILL.md and propose fixes for any lint issues.",
     "expect_ask_question": true
   },
   {
     "id": "bug_fix_proposal",
-    "query": "Propose fixes for the non-deterministic ask_question behavior.",
+    "query": "$ask-before-acting Propose fixes for the non-deterministic ask_question behavior.",
     "expect_ask_question": true
   }
 ]

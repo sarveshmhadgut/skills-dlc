@@ -1,30 +1,29 @@
 ---
 name: perf-load-audit
 description: >-
-  Read-only performance/load audit for sync-in-async blocking, batch concurrency
-  caps, payload memory bounds, and lazy singletons. Use when auditing async
-  concurrency or throughput.
+  Read-only perf/load audit (sync-in-async, concurrency caps, memory bounds,
+  singletons). Use when auditing async throughput.
 ---
 
-# Performance & Load-Readiness Audit (`perf-load-audit`)
+# Performance and load-readiness audit (`perf-load-audit`)
 
 Perform an evidence-based, read-only audit of async event-loop safety, concurrency caps, payload/memory bounds, and singleton initialization patterns.
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify source, config, or test files during an audit. If fixable findings are identified, present proposed fixes and invoke `ask_question` with `is_multi_select: true` in the same turn.
+- **Read-Only Audit**: Never modify source, config, or test files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret stores; inspect `.env.example` or config templates only.
 - **Verified Claims Only**: Report only file paths, line numbers, symbols, and command outputs directly observed in tool output or viewed files.
 
 ---
 
-## Audit Workflow
+## Audit workflow
 
-### Phase 0: Measurement Discipline (Measure Before Fixing)
+### Phase 0: measurement discipline (measure before fixing)
 
 Treat every optimization as a hypothesis (`Measure → Identify → Fix → Verify → Guard`). Capture a reproducible baseline under the same conditions before recommending changes, change one thing at a time, and beat run-to-run noise before keeping a fix. **Neutral is a revert**: do not keep unmeasured complexity. Record discarded experiments (idea, baseline → result, verdict, reason) in the PR or `PERF.md` so dead ideas are not re-tried.
 
-### Phase 1: Sync-in-Async Blocking Sweep
+### Phase 1: sync-in-async blocking sweep
 
 Scan `async def` routes, dependencies, and background tasks for blocking calls on the event loop:
 
@@ -39,7 +38,7 @@ Verify:
 2. **No `time.sleep` in Async**: Replace/flag any `time.sleep(...)` inside `async def` with `await asyncio.sleep(...)`.
 3. **Streaming vs. Buffering**: Flag large responses or LLM streams buffered fully in memory before returning when `StreamingResponse` is appropriate.
 
-### Phase 2: Concurrency Caps & Backpressure
+### Phase 2: concurrency caps and backpressure
 
 Inspect `asyncio.gather`, task spawning, and outbound client pools:
 
@@ -47,7 +46,7 @@ Inspect `asyncio.gather`, task spawning, and outbound client pools:
 2. **Timeouts & Retries**: Confirm outbound HTTP/LLM/DB calls set explicit timeouts and bounded retries with jittered backoff (no infinite retry loops).
 3. **Connection Pooling**: Verify `httpx.AsyncClient` and DB pools are shared across requests rather than created and torn down per request.
 
-### Phase 3: Upload & Payload Memory Bounds
+### Phase 3: upload and payload memory bounds
 
 Inspect file upload handlers, request size limits, and in-memory caches:
 
@@ -55,14 +54,14 @@ Inspect file upload handlers, request size limits, and in-memory caches:
 2. **Pagination & Cache Caps**: Verify list endpoints enforce max page size (`le=...`) and in-memory caches use bounded `maxsize` (`@lru_cache(maxsize=...)` or `TTLCache`) rather than unbounded dicts/lists. Confirm every cache key includes all response-shaping inputs (`tenant`, `locale`, viewer/permissions, flags), states an explicit staleness/invalidation strategy, and guards hot keys against stampede (single-flight coalescing or stale-while-revalidate).
 3. **Database Query Plans**: Before recommending a new index, require `EXPLAIN ANALYZE` evidence (`Seq Scan`, bad `rows=` estimates indicating stale stats needing `ANALYZE`, or redundant `Sort` nodes). Flag N+1 queries and unverified indexes that tax writes.
 
-### Phase 4: Lazy Singleton Initialization
+### Phase 4: lazy singleton initialization
 
 Inspect module-level globals across `app/` and `src/`:
 
 1. **No Import-Time Side Effects**: Flag module-level instantiation of DB engines, HTTP clients, LLM/embedding clients, vector stores, or heavy ML models at import time.
 2. **Lifecycle / `@lru_cache` Factories**: Verify heavy singletons initialize lazily via `@lru_cache` factory functions or FastAPI `lifespan` startup hooks and are cleanly closed on shutdown.
 
-### Phase 5: Severity-Ranked Report
+### Phase 5: severity-ranked report
 
 Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 
@@ -71,7 +70,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of verified async paths, concurrency caps, and singleton factories
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 
 ---
 

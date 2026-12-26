@@ -9,7 +9,7 @@ metadata:
   publisher: google
 ---
 
-# Python Dependency Management Rule
+# Python dependency management rule
 
 > [!CAUTION]
 >
@@ -47,7 +47,7 @@ metadata:
 > dependency manager configuration and lock files at once (e.g. `ls uv.lock
 > poetry.lock Pipfile.lock requirements.txt pyproject.toml`).
 
-## Dependency Manager Detection (Only When Installing)
+## Dependency manager detection (only when installing)
 
 Only run dependency manager detection when a package actually needs to be
 installed (e.g., on `ModuleNotFoundError` / `ImportError` or when setting up a

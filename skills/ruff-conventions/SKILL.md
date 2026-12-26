@@ -1,16 +1,15 @@
 ---
 name: ruff-conventions
 description: >-
-  Ruff linting, formatting, and isort standards for modern Python (E, W, F, I, UP
-  rules, zero dead code F401/F841, E402 handling, and uv CLI runbooks). Use when
-  configuring, running, or fixing Ruff checks in Python projects.
+  Ruff linting, formatting, and isort rules (E, W, F, I, UP, F401/F841, E402,
+  uv CLI). Use when configuring or fixing Ruff checks.
 ---
 
-# Ruff Conventions & Standards Guide
+# Ruff conventions and standards guide
 
-Manual for configuring, enforcing, and automating Python code quality, formatting, and import organization using Ruff.
+Guidance for configuring Ruff to lint, format, and sort Python code.
 
-## When to Use
+## When to use
 
 - Configuring `[tool.ruff]` in `pyproject.toml` or `ruff.toml`
 - Running or troubleshooting Ruff formatting, import sorting, or lint checks
@@ -18,13 +17,13 @@ Manual for configuring, enforcing, and automating Python code quality, formattin
 
 ---
 
-## 1. Core Philosophy: The Unified Toolchain
+## 1. Core philosophy: the unified toolchain
 
-Ruff replaces Black, Flake8, isort, and pyupgrade with a single Rust-powered engine that runs 10–100x faster than legacy Python linters. Use Ruff as the single formatter and linter so local runs and CI stay consistent.
+Ruff replaces Black, Flake8, isort, and pyupgrade with one Rust-based tool. Use it for formatting and linting so local runs and CI stay consistent.
 
 ---
 
-## 2. Mandatory Rule Sets
+## 2. Mandatory rule sets
 
 Every Python project must enforce the core **E-W-F-I-UP** rule suite:
 
@@ -39,14 +38,14 @@ Every Python project must enforce the core **E-W-F-I-UP** rule suite:
 
 ---
 
-## 3. Non-Negotiable Standards & Policies
+## 3. Non-negotiable standards and policies
 
-### A. Zero Tolerance on Dead Code (`F401` & `F841`)
+### A. Zero tolerance on dead code (`F401` and `F841`)
 
 - **`F401` (Unused Imports)**: Unused imports waste memory, inflate startup time, and create circular dependency risks. Never ignore or silence `F401` in project configurations.
 - **`F841` (Unused Local Variables)**: Unused variables signify abandoned logic or typos. Delete unused variables or prefix intentional discards with `_` (e.g., `_unused`).
 
-### B. Dynamic Imports & `E402` Handling
+### B. Dynamic imports and `E402` handling
 
 - Standalone executable scripts in modular packages often require prepending the project root to `sys.path` before importing from `src`:
 
@@ -60,7 +59,7 @@ Every Python project must enforce the core **E-W-F-I-UP** rule suite:
 
 - **Standard Policy**: `E402` (*Module level import not at top of file*) is permitted in `ignore` lists specifically to enable dynamic path resolution for standalone scripts.
 
-### C. Modern Python 3.14+ Syntax (`UP`)
+### C. Modern Python 3.14+ syntax (`UP`)
 
 Ruff's `UP` rules automatically modernize legacy Python idioms:
 
@@ -70,7 +69,7 @@ Ruff's `UP` rules automatically modernize legacy Python idioms:
 
 ---
 
-## 4. Import Sorting Hierarchy (`I`)
+## 4. Import sorting hierarchy (`I`)
 
 Imports must strictly adhere to the 5-tier standard grouping with exactly one blank line between sections:
 
@@ -97,7 +96,7 @@ from src.utils.helpers import load_yaml_file
 # 5. Local Submodule / Relative (Prohibited in src/ layout)
 ```
 
-### Import Conventions
+### Import conventions
 
 1. **Package-Root Imports**: Always import using absolute package roots (`from src.*`), never relative syntax (`from .` or `from ..`).
 2. **Alphabetical Ordering**: Symbols within each section must be sorted alphabetically.
@@ -105,11 +104,11 @@ from src.utils.helpers import load_yaml_file
 
 ---
 
-## 5. Standard CLI Execution with `uv`
+## 5. Standard CLI execution with `uv`
 
 Always execute Ruff using `uv` or `uvx` for fast, sandbox-safe execution:
 
-### Formatting Runbooks
+### Formatting runbooks
 
 - **Check Formatting (Read-Only / CI)**:
 
@@ -123,7 +122,7 @@ Always execute Ruff using `uv` or `uvx` for fast, sandbox-safe execution:
   uvx ruff format .
   ```
 
-### Linting & Auto-Fix Runbooks
+### Linting and auto-fix runbooks
 
 - **Run Lint Checks**:
 
@@ -145,7 +144,7 @@ Always execute Ruff using `uv` or `uvx` for fast, sandbox-safe execution:
 
 ---
 
-## 6. Production `pyproject.toml` Blueprint
+## 6. Production `pyproject.toml` blueprint
 
 Standard configuration block for modern projects:
 
@@ -161,6 +160,7 @@ select = [
     "F",    # Pyflakes (F401, F841 strictly enforced)
     "I",    # isort import sorting
     "UP",   # pyupgrade (Python 3.14+ modernization)
+    "N",    # pep8-naming
 ]
 ignore = [
     "E402", # Module level import not at top (permits dynamic sys.path resolution)

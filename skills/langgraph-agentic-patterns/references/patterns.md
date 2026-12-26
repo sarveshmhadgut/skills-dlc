@@ -1,10 +1,10 @@
-# LangGraph Code Patterns & Reference Implementations
+# LangGraph Code Patterns and Reference Implementations
 
 Reference implementations for [SKILL.md](../SKILL.md).
 
 ---
 
-## 1. Pure Node & Workflow Factory (`get_workflow`)
+## 1. Pure Node and Workflow Factory (`get_workflow`)
 
 ```python
 def generation_node(
@@ -16,7 +16,7 @@ def generation_node(
         response: str = generation_chain.invoke({"query": query, "context": context})
         return {"response": response}
     except Exception as e:
-        logging.info(f"Failed to execute generation_node: {e}")
+        logger.info("Failed to execute generation_node: %s", e)
         raise MyException(e, sys) from e
 ```
 
@@ -44,7 +44,7 @@ def get_workflow(
 
 ---
 
-## 2. State Schema & `RemoveMessage` Pruning
+## 2. State Schema and `RemoveMessage` Pruning
 
 ```python
 from typing import Annotated, NotRequired, TypedDict
@@ -132,7 +132,7 @@ def approve_tools(state: MessagesState) -> dict[str, Any]:
 
 ---
 
-## 5. Idempotent Semantic Memory & Token-Budget Routing
+## 5. Idempotent Semantic Memory and Token-Budget Routing
 
 ```python
 class DecisionSchema(BaseModel):

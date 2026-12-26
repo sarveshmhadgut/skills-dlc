@@ -1,4 +1,4 @@
-# Security Policy
+# Security policy
 
 ## Scope
 
@@ -9,7 +9,7 @@ This policy covers:
 - CI workflows under `.github/workflows/`
 - Prompt-injection or secret-leakage guidance inside `SKILL.md` files
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
 Do **not** open a public issue for security vulnerabilities, credential leaks, or unsafe shell/script behavior.
 
@@ -17,12 +17,12 @@ Do **not** open a public issue for security vulnerabilities, credential leaks, o
 2. Include the affected file path, reproduction steps, and potential impact.
 3. Redact any real keys, tokens, or personal data from your report.
 
-## Secret Handling
+## Secret handling
 
 - Never inspect, commit, log, or upload `.env` files or secret stores.
 - Use mock placeholder keys (`goofy-ahh-<service>-key`) in tests and CI examples.
 - Automated secret scanning (`gitleaks/gitleaks-action`) runs on pushes and pull requests in `.github/workflows/validate.yml`.
 
-## Response Expectations
+## Response expectations
 
-Reports are acknowledged as soon as practical, triaged for severity, and patched via a minimal fix branch before disclosure.
+Maintainers acknowledge reports, triage severity, and patch confirmed issues on a minimal fix branch before disclosure.

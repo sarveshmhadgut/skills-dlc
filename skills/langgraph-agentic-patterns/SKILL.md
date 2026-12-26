@@ -1,16 +1,15 @@
 ---
 name: langgraph-agentic-patterns
 description: >-
-  LangGraph workflow patterns (StateGraphs, TypedDict, HITL interrupt gates,
-  checkpointing, semantic memory, batch eval, summarization). Use when building
-  LangGraph workflows.
+  LangGraph patterns (StateGraphs, TypedDict, HITL, checkpointing, memory,
+  evals). Use when building LangGraph workflows.
 ---
 
-# LangGraph Agentic Architecture & Workflow Patterns
+# LangGraph agentic architecture and workflow patterns
 
 Operational specification for resilient, stateful, and observable LangGraph workflows. See [references/patterns.md](./references/patterns.md) for full code implementations.
 
-## When to Use
+## When to use
 
 - Designing or refactoring LangGraph `StateGraph` workflows and `TypedDict` state schemas
 - Implementing HITL `interrupt()` gates, checkpointing, semantic memory, or context summarization
@@ -18,7 +17,7 @@ Operational specification for resilient, stateful, and observable LangGraph work
 
 ---
 
-## 1. Core Graph Topology & State Discipline
+## 1. Core graph topology and state discipline
 
 - **Pure Node Functions**: Accept `state: State` (and optional `config: RunnableConfig`), never mutate input state, and return only state deltas (`dict[str, Any]`).
 - **Explicit Boundaries**: Import `END, START, StateGraph` from `langgraph.graph`; never use raw `"__start__"` / `"__end__"` string literals.
@@ -27,19 +26,19 @@ Operational specification for resilient, stateful, and observable LangGraph work
 - **Defensive Access & Pruning**: Always use `state.get(key, default)` instead of `state[key]`, and prune absorbed history with `RemoveMessage(id=msg.id)` rather than out-of-band slicing.
 - **Explicit Node & Route Naming**: Name multi-way router nodes `query_routing_node`, multi-source generation nodes `grounded_generation_node`, and use explicit conditional edge labels (`"local_rag"`, `"web_search"`, `"direct_generation"`, `"end_workflow"`), banning vague labels (`"skip"`, `"rag"`, `"web"`, `"direct"`).
 
-## 2. Single-Pass Batch Evaluation ($O(1)$) & Query Formulation
+## 2. Single-pass batch evaluation ($O(1)$) and query formulation
 
 - **Single-Pass Grading**: Package retrieved chunks into one numbered `<retrieved_documents>` XML payload and grade them in a single structured Pydantic call (`EvaluationSchema`), avoiding $O(N)$ per-chunk loops.
 - **Semantic Dense Queries (Vector Store)**: 1–2 dense declarative sentences preserving domain terms and stripping conversational filler.
 - **Lexical Queries (Web Search)**: Strictly 3–6 high-intent keywords stripped of punctuation and stop words for BM25 engines.
 - **Context Refinement (`RefinementSchema`)**: Distill only query-critical facts and strip boilerplate before generation.
 
-## 3. Human-in-the-Loop (HITL) Gates
+## 3. Human-in-the-loop (HITL) gates
 
 - Gate external/destructive tool calls with native `interrupt({"action": "tool_approval", "tools": ...})`.
 - On `Command(resume=True)`, proceed to `use_tools`; on `Command(resume=False)`, emit cancellation `ToolMessage`s (`abort_tools`) so the graph recovers cleanly.
 
-## 4. Dual-Layer Memory & Token Compaction
+## 4. Dual-layer memory and token compaction
 
 | Layer | Implementation | Scope | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -49,7 +48,7 @@ Operational specification for resilient, stateful, and observable LangGraph work
 - **Idempotent Memory Extraction**: Gate writes with `DecisionSchema` (`update_memory: bool`) before calling `store.put(...)`.
 - **Token-Budget Routing**: Route to `"summarize"` via `route_summary(state)` when estimated tokens exceed `MAX_TOKENS`, injecting `messages_summary` and pruning old entries with `RemoveMessage`.
 
-## 5. Tool Resilience & Per-Node Model Routing
+## 5. Tool resilience and per-node model routing
 
 - **Fallback Payloads**: Trap network/timeout/HTTP 429 errors inside external tools and return `{"status": "error", "error": str(e)}` instead of crashing the graph.
 - **Section-Scoped Configs & Routing**: Partition `LLM` / `LOCAL_LLM` configs by section (`GENERATION`, `TITLE`, `SUMMARY`, `MEMORY`) via `get_llm_params(section, mode)` and pass `model_modes` in `config["configurable"]` with `model_mode` fallback.

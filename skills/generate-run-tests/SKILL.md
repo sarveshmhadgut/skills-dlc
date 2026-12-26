@@ -1,18 +1,17 @@
 ---
 name: generate-run-tests
 description: >-
-  Generates executable run_tests.sh runners for Python/uv repos (--fix, --no-sync,
-  Ruff, Mypy, compileall, markdownlint, offline Pytest with mock keys). Use when
-  scaffolding or updating run_tests.sh.
+  Generates run_tests.sh runners for Python/uv (Ruff, Mypy, compileall,
+  markdownlint, offline Pytest). Use when updating run_tests.sh.
 ---
 
-# `run_tests.sh` Generator (`generate-run-tests`)
+# `run_tests.sh` generator (`generate-run-tests`)
 
 Scaffold a tailored, color-coded `run_tests.sh` script using [assets/run_tests.sh.tmpl](./assets/run_tests.sh.tmpl).
 
 ## Workflow
 
-### 1. Inspect Repository Layout (Never Read `.env`)
+### 1. Inspect repository layout (never read `.env`)
 
 Check which targets and optional configs exist in the workspace root:
 
@@ -21,7 +20,7 @@ Check which targets and optional configs exist in the workspace root:
 - **Docs linting**: check for `README.md`, `AGENTS.md`, and `.markdownlint.json`
 - **Test env vars**: inspect `.env.example` (never `.env`) for required keys (e.g., `DB_URI`, `GOOGLE_API_KEY`, `LANGCHAIN_API_KEY`)
 
-### 2. Render & Customize `run_tests.sh`
+### 2. Render and customize `run_tests.sh`
 
 Copy [assets/run_tests.sh.tmpl](./assets/run_tests.sh.tmpl) to `./run_tests.sh` and replace:
 
@@ -31,7 +30,7 @@ Copy [assets/run_tests.sh.tmpl](./assets/run_tests.sh.tmpl) to `./run_tests.sh` 
 - `<UV_SYNC_CMD>` (`uv sync` or `uv sync --all-extras --dev`)
 - Mock env vars before `pytest`: always use `GOOGLE_API_KEY="${GOOGLE_API_KEY:-goofy-ahh-google-key}"`, `LANGCHAIN_API_KEY="${LANGCHAIN_API_KEY:-goofy-ahh-langchain-key}"`, `LANGCHAIN_TRACING_V2="false"`, and `LANGSMITH_TRACING="false"` (plus any safe mock `DB_URI` from `.env.example`).
 
-### 3. Make Executable & Verify
+### 3. Make executable and verify
 
 ```bash
 chmod +x run_tests.sh

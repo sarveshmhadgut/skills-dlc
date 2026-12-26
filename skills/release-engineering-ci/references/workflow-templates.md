@@ -1,6 +1,6 @@
-# Codebase CI/CD Workflow Templates
+# Codebase CI/CD workflow templates
 
-Production-grade GitHub Actions workflow templates for Python and uv repositories.
+GitHub Actions workflow examples for Python repositories that use `uv`.
 
 ---
 
@@ -17,6 +17,9 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -29,37 +32,38 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version-file: ".python-version"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@f0ec1fc3b38f5e7cd731bb6ce540c5af426746bb # v5
         with:
           enable-cache: true
 
       - name: Install dependencies
         run: uv sync --all-extras --dev
 
+      # Pin tool versions (e.g. ruff@0.17.8, mypy@2.5.0) in production CI.
       - name: Check code formatting (ruff)
-        run: uvx ruff format --check .
+        run: uvx ruff@<version> format --check .
 
       - name: Check import sorting (ruff)
-        run: uvx ruff check --select I .
+        run: uvx ruff@<version> check --select I .
 
       - name: Lint code (ruff)
-        run: uvx ruff check .
+        run: uvx ruff@<version> check .
 
       - name: Type check (mypy)
-        run: uvx mypy . --explicit-package-bases --ignore-missing-imports
+        run: uvx mypy@<version> . --explicit-package-bases --ignore-missing-imports
 
       - name: Run tests (pytest)
         env:
-          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY || 'test-mock-google-key' }}
-          LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY || 'test-mock-langchain-key' }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY || 'goofy-ahh-google-key' }}
+          LANGCHAIN_API_KEY: ${{ secrets.LANGCHAIN_API_KEY || 'goofy-ahh-langchain-key' }}
         run: uv run pytest tests
 ```
 
@@ -97,15 +101,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      # Resolve SHA via: gh api /repos/github/codeql-action/commits/<tag> --jq .sha
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@<40-char-commit-sha> # v4
         with:
           languages: ${{ matrix.language }}
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@<40-char-commit-sha> # v4
         with:
           category: "/language:${{ matrix.language }}"
 ```
@@ -136,25 +141,26 @@ jobs:
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version-file: ".python-version"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@f0ec1fc3b38f5e7cd731bb6ce540c5af426746bb # v6.1.0
         with:
           enable-cache: true
 
+      # Pin python-semantic-release version in production CI.
       - name: Run Python Semantic Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          uvx python-semantic-release version --print
-          uvx python-semantic-release publish
+          uvx python-semantic-release@<version> version --print
+          uvx python-semantic-release@<version> publish
 ```

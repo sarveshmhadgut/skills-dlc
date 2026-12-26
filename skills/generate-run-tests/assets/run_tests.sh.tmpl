@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -eo pipefail
+set -euo pipefail
 
 # ANSI Color Codes
 GREEN='\033[0;32m'
@@ -64,13 +64,13 @@ resolve_tool() {
     fi
 }
 
-read -r -a RUFF_CMD <<< "$(resolve_tool ruff "uvx ruff")"
-read -r -a MYPY_CMD <<< "$(resolve_tool mypy "uvx mypy")"
+read -r -a RUFF_CMD <<< "$(resolve_tool ruff "uvx ruff@0.17.8")"
+read -r -a MYPY_CMD <<< "$(resolve_tool mypy "uvx mypy@2.5.0")"
 read -r -a PYTEST_CMD <<< "$(resolve_tool pytest "uv run pytest")"
 read -r -a PYTHON_CMD <<< "$(resolve_tool python "python3")"
 
-TARGETS="<TARGETS>"
-MYPY_TARGETS="<MYPY_TARGETS>"
+TARGETS=(<TARGETS>)
+MYPY_TARGETS=(<MYPY_TARGETS>)
 
 echo -e "\n${BOLD}${BLUE}====================================================${NC}"
 echo -e "${BOLD}${BLUE}          <PROJECT_NAME> TEST & VALIDATION SUITE    ${NC}"
@@ -78,9 +78,9 @@ echo -e "${BOLD}${BLUE}====================================================${NC}
 
 if [ "$AUTO_FIX" = true ]; then
     echo -e "${YELLOW}==> [Auto-Fix] Resolving import sorting, linting, and formatting...${NC}"
-    "${RUFF_CMD[@]}" check --select I --fix $TARGETS || true
-    "${RUFF_CMD[@]}" check --fix $TARGETS || true
-    "${RUFF_CMD[@]}" format $TARGETS || true
+    "${RUFF_CMD[@]}" check --select I --fix "${TARGETS[@]}" || true
+    "${RUFF_CMD[@]}" check --fix "${TARGETS[@]}" || true
+    "${RUFF_CMD[@]}" format "${TARGETS[@]}" || true
     echo
 fi
 
@@ -92,31 +92,35 @@ else
 fi
 
 echo -e "${BLUE}==> [2/6] Checking code formatting (ruff format)...${NC}"
-"${RUFF_CMD[@]}" format --check $TARGETS
+"${RUFF_CMD[@]}" format --check "${TARGETS[@]}"
 
 echo -e "${BLUE}==> [3/6] Checking import sorting (ruff isort)...${NC}"
-"${RUFF_CMD[@]}" check --select I $TARGETS
+"${RUFF_CMD[@]}" check --select I "${TARGETS[@]}"
 
 echo -e "${BLUE}==> [4/6] Linting code (ruff check)...${NC}"
-"${RUFF_CMD[@]}" check $TARGETS
+"${RUFF_CMD[@]}" check "${TARGETS[@]}"
 
 echo -e "${BLUE}==> [5/6] Type checking (mypy)...${NC}"
-"${MYPY_CMD[@]}" $MYPY_TARGETS --explicit-package-bases --ignore-missing-imports
+"${MYPY_CMD[@]}" "${MYPY_TARGETS[@]}" --explicit-package-bases --ignore-missing-imports
 
 echo -e "${BLUE}==> [6/6] Bytecode compilation & syntax verification...${NC}"
-"${PYTHON_CMD[@]}" -m compileall -q $TARGETS
+"${PYTHON_CMD[@]}" -m compileall -q "${TARGETS[@]}"
 
 if [ -f ".markdownlint.json" ] && command -v markdownlint &> /dev/null; then
     echo -e "${BLUE}==> [Markdown] Linting documentation (markdownlint)...${NC}"
     markdownlint README.md AGENTS.md --config .markdownlint.json
 elif command -v markdownlint-cli2 &> /dev/null; then
     echo -e "${BLUE}==> [Markdown] Linting documentation (markdownlint-cli2)...${NC}"
-    markdownlint-cli2 README.md AGENTS.md
+    if [ -f ".markdownlint.json" ]; then
+        markdownlint-cli2 README.md AGENTS.md --config .markdownlint.json
+    else
+        markdownlint-cli2 README.md AGENTS.md
+    fi
 fi
 
 echo -e "${BLUE}==> [Pytest] Running test suite...${NC}"
-GOOGLE_API_KEY="${GOOGLE_API_KEY:-goofy-ahh-google-key}" \
-LANGCHAIN_API_KEY="${LANGCHAIN_API_KEY:-goofy-ahh-langchain-key}" \
+GOOGLE_API_KEY="goofy-ahh-google-key" \
+LANGCHAIN_API_KEY="goofy-ahh-langchain-key" \
 LANGCHAIN_TRACING_V2="false" \
 LANGSMITH_TRACING="false" \
 "${PYTEST_CMD[@]}" tests/

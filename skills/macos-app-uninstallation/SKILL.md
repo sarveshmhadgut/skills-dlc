@@ -5,11 +5,11 @@ description: >-
   plists, containers, and saved states. Use when deleting or purging macOS apps.
 ---
 
-# Complete macOS Application Uninstallation Standard
+# Complete macOS application uninstallation standard
 
 This skill defines the operational protocol for identifying, stopping, and thoroughly removing macOS applications and their associated filesystem artifacts.
 
-## When to Use
+## When to use
 
 - Uninstalling, deleting, or purging a macOS application completely
 - Locating leftover `~/Library` caches, preferences, plists, or containers for an app
@@ -17,7 +17,7 @@ This skill defines the operational protocol for identifying, stopping, and thoro
 
 ---
 
-## 1. Process Discovery & Termination
+## 1. Process discovery and termination
 
 Before removing files, ensure the application is not actively running to avoid locked file errors or cached state rewrite on exit.
 
@@ -29,17 +29,17 @@ If the application is running, terminate it cleanly before proceeding with unins
 
 ---
 
-## 2. Artifact Location Discovery
+## 2. Artifact location discovery
 
 macOS applications store artifacts across several standard directories. Always scan these standard paths using exact or glob pattern matches for both the application name and its bundle identifier (e.g., `com.vendor.app`).
 
-### Primary Application Directories
+### Primary application directories
 
 - `/Applications/<App_Name>.app`
 - `~/Applications/<App_Name>.app`
 - `~/.<app_name>`
 
-### User Library Artifact Paths
+### User library artifact paths
 
 - **Application Support**: `~/Library/Application Support/<App_Name_or_BundleID>`
 - **Caches**: `~/Library/Caches/<BundleID>`, `~/Library/Caches/<BundleID>.ShipIt`
@@ -53,7 +53,7 @@ macOS applications store artifacts across several standard directories. Always s
 
 ---
 
-## 3. Discovery Protocol
+## 3. Discovery protocol
 
 Execute targeted discovery commands to locate all existing artifacts across `/Applications`, `~/Library`, and `/Library` before attempting deletion:
 
@@ -63,7 +63,7 @@ find "$HOME/Library" /Library /Applications "$HOME" -maxdepth 3 -iname "*<app_na
 
 ---
 
-## 4. Permissions, Login Items & Background Services
+## 4. Permissions, login items and background services
 
 Before or alongside removing files, clean up macOS system registrations so no orphaned permissions or startup entries remain:
 
@@ -93,7 +93,7 @@ Before or alongside removing files, clean up macOS system registrations so no or
 
 ---
 
-## 5. Safe Removal & Data Preservation Rules
+## 5. Safe removal and data preservation rules
 
 1. **Purge Application Artifacts**: Remove the application binary, caches, configuration folders, plist files, launch agents, and container states.
 2. **Preserve User Documents**: Do not delete user-created documents, downloads, or media files (e.g., `~/Documents/...` or `~/Downloads/...`) unless explicitly requested by the user. Inform the user if such files remain.

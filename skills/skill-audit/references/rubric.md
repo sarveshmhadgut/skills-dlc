@@ -19,8 +19,9 @@ Reference scoring matrix for `skill-audit`.
 
 ## Check Codes (`audit_skills.py`)
 
-- `FM001`–`FM007`: Frontmatter presence, `name` format/folder match, `description` length & trigger phrasing.
-- `ST001`–`ST003`: Line budget (`>500` lines), hardcoded user home paths, broken relative Markdown links.
-- `SC001`: Security/portability anti-patterns in bundled scripts.
+- `FM001`–`FM009`: Frontmatter presence, `name` format/folder match, `description` length & trigger phrasing, and optional standard fields.
+- `ST001`–`ST003`: Line budget (`>500` lines), hardcoded user home paths (including `references/`, `docs/`, `assets/`), broken relative Markdown links.
+- `SC001`–`SC003`: Dangerous script/template sinks (`curl | sh`, `eval`/`exec`, bare `pip install`, dotfile access), invisible/bidi Unicode characters (`SKILL.md`, `references/`, `docs/`, `assets/`, scripts), and shell script shebang/`set -euo pipefail` checks.
 - `RP001`–`RP002`: Repository `README.md` catalog alignment and global symlink status.
 - `DR001`–`DR004`: Directory-level hygiene (orphaned folders, dangling symlinks, cross-skill trigger overlaps, and startup context-budget threshold).
+- `VL001`–`VL004`: Obsidian vault parity (count drift, catalog description drift, broken wikilinks/links, and canvas overlaps).

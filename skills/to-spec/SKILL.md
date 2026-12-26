@@ -6,7 +6,7 @@ description: >-
   re-interviewing.
 ---
 
-# To Spec
+# To spec
 
 Synthesize existing conversation context and codebase understanding into a clear specification. Do not re-interview the user.
 
@@ -18,8 +18,8 @@ Synthesize existing conversation context and codebase understanding into a clear
 4. **Write Spec**: Output a versioned spec (`# Spec: <Name> (V<N>)`, in an artifact, `specs/`, or issue tracker) with:
    - **Problem Statement** & **Solution** (user perspective)
    - **User Stories** (numbered `As an <actor>, I want <feature>, so that <benefit>`)
-   - **Implementation Decisions** (modules, interfaces, schemas, contracts; avoid volatile file paths/snippets unless encoding a state machine or type shape)
-   - **Testing Decisions** (external behavior only, target modules, prior art)
+   - **Implementation Decisions** (modules, interfaces, schemas, contracts; avoid volatile file paths/snippets unless encoding a state machine or type shape). For migrations or upgrades, include a **Target versions** table (exact version, support end date, and live source; mark offline lookups `unverified`).
+   - **Testing Decisions** (external behavior only, target modules, prior art). When specs derive from legacy code, trace each critical `RULE-NNN` card to a test seam and executable test.
    - **Boundaries** (three tiers: **Always** do / **Ask first** / **Never** do)
    - **Out of Scope (Deferred)** & **Further Notes** (park V2 ideas here; post-ship changes use a small **Spec Delta** instead of mutating shipped specs)
 5. **Stop Gate**: Summarize the spec and open questions, ask for approval, and **stop**. Do not start planning or writing code in the same turn.

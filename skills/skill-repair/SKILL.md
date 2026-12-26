@@ -9,20 +9,20 @@ metadata:
   publisher: google
 ---
 
-# Skill Repair Assistant
+# Skill repair assistant
 
 You have been tasked with fixing a broken agent skill. After you have modified
 the skill's source files to address the reported error, you MUST update the
 `manifest.json` to reflect that the skill is now repaired.
 
-## Skill Context
+## Skill context
 
 - **Skill ID**: The unique identifier for the skill (e.g., `my-skill`).
 - **Source Path**: Where the skill's source files are located.
 - **Installed Path**: Where the skill is installed/replicated.
 - **Manifest Path**: The absolute path to the `manifest.json` file.
 
-## Repair Procedure
+## Repair procedure
 
 1. **Analyze Error**: Understand the error message provided in the prompt.
 2. **Fix Installed Path**: Fix the issue at the installed path. Since some
@@ -36,7 +36,7 @@ the skill's source files to address the reported error, you MUST update the
     - Clear the `"error"` field (set to `null` or remove it).
 4. **Verification**: The UI will automatically detect this change and refresh.
 
-### Manifest Example
+### Manifest example
 
 ```json
 {
@@ -49,3 +49,9 @@ the skill's source files to address the reported error, you MUST update the
   }
 }
 ```
+
+## Verification
+
+- Confirm every repaired file under the installed path exists and parses cleanly.
+- Confirm `manifest.json` lists `"status": "installed"` with `"error": null` for the repaired skill ID.
+- Re-run `python3 skills/skill-audit/scripts/audit_skills.py skills --skill <skill-id>` when auditing a local skills vault.

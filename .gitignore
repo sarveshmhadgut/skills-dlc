@@ -6,9 +6,30 @@
 # Secrets & Environment
 .env
 .env.*
+*.env
 !.env.example
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+.npmrc
+.netrc
+.pypirc
+.aws/
+.ssh/
+credentials.json
+service-account*.json
+.docker/config.json
+*.tfvars
+*.tfstate*
+
+# Local Databases
+*.db
+*.sqlite
+*.sqlite3
 
 # Obsidian local workspace state
 .obsidian/workspace.json
@@ -21,3 +42,16 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+*.log
+logs/
+
+# Local Agent Tooling Control
+Git.control
+
+# Local agent orchestration config & runs
+.agents/

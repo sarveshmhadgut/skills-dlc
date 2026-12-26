@@ -2,7 +2,7 @@
 tags:
   - skill
   - domain/devops
-description: "Git and GitHub commit message standard (Conventional Commits 1.0.0, 50/72 rule, imperative mood, trailers). Use when drafting, formatting, or validating commits and PR titles."
+description: "Conventional Commits 1.0.0 standard (50/72 rule, imperative mood, trailers). Use when drafting, formatting, or validating commits and PR titles."
 source: skills/git-commit-standards/SKILL.md
 ---
 

@@ -1,16 +1,15 @@
 ---
 name: fastapi-session-auth
 description: >-
-  HMAC-SHA256 session auth and tenant isolation for FastAPI + SQLite/LangGraph
-  (HttpOnly cookies, Bearer tokens, UUID checks, 401/403/422 tests). Use when
-  implementing FastAPI auth.
+  HMAC-SHA256 session auth and tenant isolation for FastAPI/SQLite (cookies,
+  Bearer, UUIDs, tests). Use when adding FastAPI auth.
 ---
 
-# FastAPI Session Authentication & Tenant Isolation
+# FastAPI session authentication and tenant isolation
 
 Reusable pattern for securing FastAPI APIs and multi-tenant conversation/document stores without external auth dependencies or client-spoofable `user_id` parameters.
 
-## When to Use
+## When to use
 
 - Adding authentication and tenant isolation to a FastAPI web application (e.g., Frosty Dots UI)
 - Replacing client-supplied `user_id` fields in request bodies or query parameters
@@ -19,7 +18,7 @@ Reusable pattern for securing FastAPI APIs and multi-tenant conversation/documen
 
 ---
 
-## 1. Core Security Principles
+## 1. Core security principles
 
 1. **Never Trust Client-Supplied `user_id`**:
    - Never accept `user_id` in request bodies (`ChatRequest`, `ApproveRequest`) or query parameters.
@@ -35,9 +34,9 @@ Reusable pattern for securing FastAPI APIs and multi-tenant conversation/documen
 
 ---
 
-## 2. Tenant Isolation in SQLite & Routes
+## 2. Tenant isolation in SQLite and routes
 
-### A. Ownership Schema & Idempotent Migration
+### A. Ownership schema and idempotent migration
 
 Add `user_id TEXT NOT NULL DEFAULT 'default_user'` to the thread mapping table, and migrate existing databases idempotently on first connection:
 
@@ -51,11 +50,11 @@ if "user_id" not in columns:
     )
 ```
 
-### B. Preserve Ownership on Upsert
+### B. Preserve ownership on upsert
 
 Use `ON CONFLICT(thread_id) DO UPDATE SET thread_name = excluded.thread_name` so updating a thread's title never overwrites its original `user_id` owner.
 
-### C. Route-Level Enforcement
+### C. Route-level enforcement
 
 - Keep `/api/health` and `/api/auth/*` public; protect all `/api/conversations*` routes with `user_id: str = Depends(get_current_user_id)`.
 - Type path parameters as `thread_id: UUID` so FastAPI rejects malformed IDs with `422` before touching the filesystem or database.
@@ -65,7 +64,7 @@ Use `ON CONFLICT(thread_id) DO UPDATE SET thread_name = excluded.thread_name` so
 
 ---
 
-## 3. Frontend & Testing Checklist
+## 3. Frontend and testing checklist
 
 - **Frontend (`app.js`)**:
   - Call `POST /api/auth/session` with `credentials: "same-origin"` during initialization.
@@ -75,3 +74,11 @@ Use `ON CONFLICT(thread_id) DO UPDATE SET thread_name = excluded.thread_name` so
   - Verify cross-tenant requests (User B accessing User A's `thread_id`) return `403` across `GET`, `POST`, and `DELETE`.
   - Verify non-UUID `thread_id` paths return `422`.
   - Verify legacy SQLite tables without `user_id` migrate cleanly on first access.
+
+---
+
+## Verification
+
+- Run `uvx pytest` on auth and tenant-isolation tests covering `401`, `403`, and `422` responses.
+- Confirm session cookies set `HttpOnly`, `SameSite=Lax`, and `Secure` in production, and no route accepts client-supplied `user_id`.
+- Confirm ownership checks run before returning any `StreamingResponse`.

@@ -1,6 +1,6 @@
 # Python Audit Reference Checklist
 
-## 1. Industry Security (OWASP Top 10 & CWE)
+## 1. Industry Security (OWASP Top 10 and CWE)
 
 - **A01 Broken Access Control**: Verify every thread/resource route enforces server-derived `user_id` ownership (`assert_thread_access`), UUID path validation, and constant-time signature checks (`hmac.compare_digest`).
 - **A03 Injection**: Confirm parameterized SQL (`?` placeholders, never f-strings), no `shell=True`, no `eval`/`exec`, and allowlisted expression/slug parsing.
@@ -15,7 +15,7 @@
 - **LLM02 Insecure Output Handling**: Ensure web UIs render model/user text via `textContent` / safe DOM nodes (never `innerHTML`).
 - **LLM06 Sensitive Info Disclosure**: Never log API keys, auth headers, or raw `.env` values; sanitize telemetry and error messages returned to clients.
 
-## 3. Python 3.14+ & Repo Conventions
+## 3. Python 3.14+ and Repo Conventions
 
 - **Tooling**: `uv`, `uvx ruff` (`E, W, F, I, UP`), `mypy`, `pytest`.
 - **Imports**: Package-root `from src.*` only; zero relative imports; dynamic `ROOT` `sys.path` resolution where standalone execution is supported.
@@ -25,7 +25,7 @@
 - **Lifecycle**: Prefer lazy `@lru_cache` factories for DB pools, checkpointers, and LLM clients instead of import-time instantiation.
 - **LangGraph**: Check `summarize` slices evicted messages (`[:-4]`), `approve_tools` `GraphInterrupt` propagation, and unmatched `AIMessage.tool_calls` cleanup after HITL rejection.
 
-## 4. Runtime Bounds & Severity Rubric
+## 4. Runtime Bounds and Severity Rubric
 
 - **Runtime Bounds**: Verify explicit HTTP/LLM timeouts, bounded upload/request sizes, thread/async locks around shared connections, and `lifespan` pool/connection cleanup.
 - **Severity Criteria**:

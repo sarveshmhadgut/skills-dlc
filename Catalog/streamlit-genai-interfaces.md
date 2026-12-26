@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/ui
-description: "Reactive Streamlit chat UI standards for GenAI and LangGraph apps (session state, token streaming, flicker-free CSS, HITL dialogs, thread navigation). Use when building or refactoring Streamlit UIs."
+description: "Streamlit chat UI rules for GenAI/LangGraph (state, streaming, CSS, HITL dialogs, threads). Use when building Streamlit chat UIs."
 source: skills/streamlit-genai-interfaces/SKILL.md
 ---
 
 # streamlit-genai-interfaces
 
-> **Trigger**: Reactive Streamlit chat UI standards for GenAI and LangGraph apps (session state, token streaming, flicker-free CSS, HITL dialogs, thread navigation). Use when building or refactoring Streamlit UIs.
+> **Trigger**: Streamlit chat UI rules for GenAI/LangGraph (state, streaming, CSS, HITL dialogs, threads). Use when building Streamlit chat UIs.
 
 **Related**: [[Catalog/langgraph-agentic-patterns|langgraph-agentic-patterns]] • [[Catalog/frosty-dots-ui|frosty-dots-ui]]
 

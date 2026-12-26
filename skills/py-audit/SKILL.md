@@ -6,21 +6,21 @@ description: >-
   security.
 ---
 
-# Python Codebase Audit (`py-audit`)
+# Python codebase audit (`py-audit`)
 
 Perform an evidence-based, read-only audit of a Python repository combining industry security/quality standards with `coding-standards` and `AGENTS.md` conventions.
 
 ## Guardrails
 
-- **Read-Only Audit**: Never modify source files during an audit. If fixable findings are identified, present the proposed fixes and invoke `ask_question` with `is_multi_select: true` after the report so the user can select which fixes to apply.
+- **Read-Only Audit**: Never modify source files during an audit. Present proposed fixes inline; invoke `ask_question` (`is_multi_select: true`) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 - **Secrets Protection**: Never read, open, grep, or print `.env` or secret files. Only inspect `.env.example` or config templates.
 - **Verified Claims Only**: Only report file paths, line numbers, symbols, and command results directly observed in tool output or viewed files.
 
 ---
 
-## 5-Phase Audit Workflow
+## 5-phase audit workflow
 
-### Phase 1: Quality Gates & Toolchain
+### Phase 1: quality gates and toolchain
 
 Run the project test runner if present (`./run_tests.sh --no-sync`), otherwise run `uv` gates directly:
 
@@ -37,12 +37,12 @@ uv run pytest tests
 
 Record pass/fail counts, warnings, and any offline/mock telemetry noise.
 
-### Phase 2: Deterministic Convention & Sink Sweep
+### Phase 2: deterministic convention and sink sweep
 
-Run the bundled read-only AST/regex scanner:
+Run the bundled read-only AST/regex scanner [audit_sweep.py](./scripts/audit_sweep.py) (resolve relative to the active skill directory, e.g. `skills/py-audit/scripts/` or `~/.gemini/config/skills/py-audit/scripts/`):
 
 ```bash
-uv run --no-sync python .agents/skills/py-audit/scripts/audit_sweep.py app src
+python3 skills/py-audit/scripts/audit_sweep.py app src
 ```
 
 Checks for:
@@ -53,10 +53,13 @@ Checks for:
 - **Package `__init__.py` Hygiene**: Verify `src/__init__.py` and `src/*/__init__.py` have a module docstring, clean public API exports (only public symbols, not internal clutter), and sorted `__all__: list[str]`. Keep `app/__init__.py` and any subpackage with import-time side effects (eager network/NLTK/app initialization) limited to a docstring and `__all__` without eager side-effecting imports.
 - Legacy `typing.List`/`Dict`/`Optional`/`Union` imports
 - Direct `import logging` instead of project logger (`src.logger`)
-- Abbreviated variable names (`meta`, `idx`, `err`, `chroma_err`, `doc`, `resp`, `cfg`) and vague `Literal[...]` or LangGraph route labels (`"skip"`, `"rag"`, `"web"`, `"direct"`)
 - Dangerous sinks (`eval`, `exec`, `pickle.loads`, `yaml.load` without `SafeLoader`, `subprocess.*(..., shell=True)`)
 
-### Phase 3: Security & OWASP Audit
+Check manually during review (not scanned by `audit_sweep.py`):
+
+- Abbreviated variable names (`meta`, `idx`, `err`, `chroma_err`, `doc`, `resp`, `cfg`) and vague `Literal[...]` or LangGraph route labels (`"skip"`, `"rag"`, `"web"`, `"direct"`).
+
+### Phase 3: security and OWASP audit
 
 Consult [references/checklist.md](./references/checklist.md) and inspect:
 
@@ -65,14 +68,14 @@ Consult [references/checklist.md](./references/checklist.md) and inspect:
 - **OWASP LLM Top 10**: XML context delimiters (`<user_message>`, `<memories>`, `<summary>`, `<active_document>`), passive-data directives, sanitized logs/telemetry.
 - **Frontend DOM Sinks** (if web UI exists): Confirm zero `innerHTML`/`outerHTML`/`insertAdjacentHTML`/`document.write`/`eval` sinks on untrusted data.
 
-### Phase 4: Architecture & Runtime Risks
+### Phase 4: architecture and runtime risks
 
 - **Import-Time Side Effects**: Flag eager DB pools, network clients, or LLM instantiations at module import time; prefer `@lru_cache` lazy factories.
 - **Exception Handling & Locking**: Verify `try...except` chaining, parenthesized multi-exception tuples, and SQLite/shared resource locking.
 - **LangGraph / Agentic Edge Cases**: Check summarization slicing (evicted vs. kept messages), HITL `interrupt()` handling, and unmatched `AIMessage.tool_calls` cleanup on rejected turns.
 - **Container & CI Hygiene**: Inspect `Dockerfile` (multi-stage, non-root, `HEALTHCHECK`, `dumb-init`), `.dockerignore`, and CI/CodeQL workflows.
 
-### Phase 5: Severity-Ranked Report
+### Phase 5: severity-ranked report
 
 Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 
@@ -81,7 +84,7 @@ Present findings grouped by **Critical**, **High**, **Medium**, **Low** with:
 3. Recommended fix
 4. Summary of passing gates and verified invariants
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 
 ---
 

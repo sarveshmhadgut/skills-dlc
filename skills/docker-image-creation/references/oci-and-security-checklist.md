@@ -14,17 +14,17 @@ BUILD_DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 docker buildx build \
   --load \
-  --label "org.opencontainers.image.title=vigilis" \
+  --label "org.opencontainers.image.title=app" \
   --label "org.opencontainers.image.version=${GIT_SHA}" \
   --label "org.opencontainers.image.revision=${GIT_SHA}" \
   --label "org.opencontainers.image.created=${BUILD_DATE}" \
-  -t "vigilis:${GIT_SHA}" \
+  -t "app:${GIT_SHA}" \
   .
 ```
 
 ---
 
-## 2. Multi-Arch BuildKit with SBOM & SLSA Provenance
+## 2. Multi-Arch BuildKit with SBOM and SLSA Provenance
 
 When publishing to a container registry (Docker Hub, GHCR, Artifact Registry):
 
@@ -43,24 +43,24 @@ docker buildx build \
 
 ---
 
-## 3. Vulnerability & Layer Audits
+## 3. Vulnerability and Layer Audits
 
 ### Trivy
 
 ```bash
-trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "vigilis:${GIT_SHA}"
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "app:${GIT_SHA}"
 ```
 
 ### Docker Scout
 
 ```bash
-docker scout cves --only-severity critical,high "vigilis:${GIT_SHA}"
+docker scout cves --only-severity critical,high "app:${GIT_SHA}"
 ```
 
 ### Layer History Audit
 
 ```bash
-docker history --no-trunc "vigilis:${GIT_SHA}"
+docker history --no-trunc "app:${GIT_SHA}"
 ```
 
 ---
@@ -69,20 +69,20 @@ docker history --no-trunc "vigilis:${GIT_SHA}"
 
 ```bash
 docker run -d \
-  --name vigilis-smoke \
+  --name app-smoke \
   --read-only \
   --cap-drop=ALL \
   --security-opt=no-new-privileges:true \
   --tmpfs /tmp:rw,noexec,nosuid \
   --tmpfs /app/logs:rw,noexec,nosuid,uid=10001,gid=10001 \
   -p 18000:8000 \
-  -e GOOGLE_API_KEY=test-mock-google-key \
-  "vigilis:${GIT_SHA}"
+  -e GOOGLE_API_KEY=goofy-ahh-google-key \
+  "app:${GIT_SHA}"
 ```
 
 Verify health endpoint and clean up:
 
 ```bash
 curl -fsS http://127.0.0.1:18000/healthz
-docker rm -f vigilis-smoke
+docker rm -f app-smoke
 ```

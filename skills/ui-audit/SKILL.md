@@ -5,20 +5,20 @@ description: >-
   layouts, UI states, CSP, and visual polish. Use when auditing frontend UI.
 ---
 
-# UI Functionality & Visual Production Audit
+# UI functionality and visual production audit
 
 Systematic, evidence-based audit protocol for verifying that every user-facing UI flow works reliably and looks visually polished across browsers, viewports, assistive technologies, and failure states.
 
-## When to Use
+## When to use
 
 - Auditing a web app, dashboard, or component library before release
 - Verifying interactive flows (forms, modals, filters, pagination, auth/session UI)
 - Checking WCAG 2.2 AA accessibility, Core Web Vitals, or responsive layout regressions
 - Refining visual alignment, sizing, `4px`/`8px` spacing rhythm, typography hierarchy, or aesthetic polish
 
-## Audit Protocol
+## Audit protocol
 
-### 1. Live Runtime, Screenshot & Console/Network Check
+### 1. Live runtime, screenshot and console/network check
 
 Inspect the running UI (via browser subagent, Playwright, or DevTools) at `375px`, `768px`, and `1440px` before reading code in isolation:
 
@@ -26,7 +26,7 @@ Inspect the running UI (via browser subagent, Playwright, or DevTools) at `375px
 - Test every interactive control (buttons, links, dropdowns, tabs, modals, forms) to confirm no dead handlers, stubbed `TODO` callbacks, or broken navigation.
 - Inspect actual rendered bounds, paddings, and computed styles across default and content-heavy states.
 
-### 2. State Matrix & Edge-Case Verification
+### 2. State matrix and edge-case verification
 
 Verify every view handles all five UI states cleanly:
 
@@ -36,7 +36,7 @@ Verify every view handles all five UI states cleanly:
 - **Success / Partial**: Optimistic or confirmed feedback (`toast`/inline status) without duplicate submissions on double-click.
 - **Boundary Inputs**: Long strings, `0`/negative numbers, special characters, and rapid repeated clicks.
 
-### 3. Accessibility (WCAG 2.2 AA), Performance & Security
+### 3. Accessibility (WCAG 2.2 AA), performance and security
 
 Automated tools (`axe-core`, Lighthouse) are **smoke tests**, not proof of conformance. Consult [the detailed UI audit checklist](./references/ui-checklist.md) and verify:
 
@@ -46,7 +46,7 @@ Automated tools (`axe-core`, Lighthouse) are **smoke tests**, not proof of confo
 4. **Responsive & Contrast**: Zero horizontal overflow from `375px` mobile to `1440px+` desktop; `≥ 4.5:1` text contrast (`≥ 3:1` large text/UI icons).
 5. **Client Security**: No unsanitized `innerHTML` / `dangerouslySetInnerHTML`, strict CSP compatibility, and no secrets/PII exposed in `localStorage` or DOM attributes.
 
-### 4. Visual Alignment, Sizing & Aesthetic Polish
+### 4. Visual alignment, sizing and aesthetic polish
 
 Consult [the visual design rubric](./references/visual-rubric.md) and verify:
 
@@ -55,7 +55,7 @@ Consult [the visual design rubric](./references/visual-rubric.md) and verify:
 3. **Typography & Hierarchy**: Clear modular scale, role-appropriate line-height (`1.1–1.25` headings, `1.45–1.6` body), `font-variant-numeric: tabular-nums` on metrics/tables, and intentional overflow (`truncate` / `line-clamp`).
 4. **Surfaces, Radii & Restraint**: Concentric radii (`R_outer = R_inner + padding`), restrained elevation/borders, and one clear primary CTA per viewport.
 
-### 5. Severity-Ranked Report
+### 5. Severity-ranked report
 
 Report every finding with exact `file:line` (or route/selector), viewport, and a concrete fix:
 
@@ -64,7 +64,7 @@ Report every finding with exact `file:line` (or route/selector), viewport, and a
 - **Medium**: Missing loading/empty state, `CLS > 0.1` / `INP > 200ms`, magic-number spacing, missing `tabular-nums`, or mismatched nested radii.
 - **Low**: Minor optical centering or subtle whitespace refinements.
 
-If any fixable findings are identified, **never end the turn with findings alone or ask if the user wants fixes**. Immediately invoke `ask_question` (`is_multi_select: true`) in the **same turn** listing each proposed fix as a selectable option (no "Skip" option, zero trailing prompt text).
+If any fixable findings are identified, present the proposed fixes clearly. Do not auto-invoke `ask_question`; invoke `ask_question` (`is_multi_select: true`, no "Skip" option, zero trailing prompt text) only when the user explicitly prompts `/ask-before-acting` or `$ask-before-acting`.
 
 ## Verification
 

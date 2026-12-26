@@ -4,7 +4,7 @@ Deep reference aligned with **WCAG 2.2 AA**, **Core Web Vitals**, **OWASP Client
 
 ---
 
-## 1. Functional & Interactive Flows
+## 1. Functional and Interactive Flows
 
 - [ ] Every button, link, tab, accordion, and menu item triggers its intended action or navigation.
 - [ ] Forms validate client-side and server-side errors clearly, preserve user input on failure, and disable/debounce submit buttons during in-flight requests.
@@ -19,20 +19,20 @@ Deep reference aligned with **WCAG 2.2 AA**, **Core Web Vitals**, **OWASP Client
 - [ ] Dynamic status updates (toasts, validation errors, loading completion) use `aria-live="polite"` or `role="alert"`.
 - [ ] Animations respect `@media (prefers-reduced-motion: reduce)`.
 
-## 3. Core Web Vitals & Asset Hygiene
+## 3. Core Web Vitals and Asset Hygiene
 
 - [ ] **LCP (`≤ 2.5s`)**: Hero images/fonts are preloaded or prioritized (`fetchpriority="high"`); no render-blocking third-party scripts.
 - [ ] **INP (`≤ 200ms`)**: Heavy work is offloaded or debounced; no synchronous main-thread stalls on click/input.
 - [ ] **CLS (`≤ 0.1`)**: Images/embeds declare `width`/`height` or `aspect-ratio`; skeletons match final component dimensions.
 - [ ] Zero broken images (`naturalWidth > 0`), missing favicons, or `404` static assets.
 
-## 4. Responsive & Cross-Viewport Resilience
+## 4. Responsive and Cross-Viewport Resilience
 
 - [ ] Tested at `375×812` (mobile), `768×1024` (tablet), and `1440×900` (desktop) with zero unintended horizontal scroll (`scrollWidth <= innerWidth`).
 - [ ] Touch targets are at least `24×24px` (WCAG 2.2), with `44×44px` recommended on mobile.
 - [ ] Long user-generated strings wrap or truncate cleanly (`overflow-wrap: anywhere` / `text-overflow: ellipsis`) without breaking cards or tables.
 
-## 5. Client-Side Security & Privacy
+## 5. Client-Side Security and Privacy
 
 - [ ] User/API content is escaped or sanitized before rendering (zero raw `innerHTML` / `v-html` / `dangerouslySetInnerHTML` with untrusted input).
 - [ ] Works under Content-Security-Policy (no inline `eval()`, `javascript:` URLs, or unvetted third-party scripts).

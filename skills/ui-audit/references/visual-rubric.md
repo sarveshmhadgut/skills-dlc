@@ -1,8 +1,8 @@
-# Visual Design & Layout Audit Rubric
+# Visual Design and Layout Audit Rubric
 
 Production reference thresholds for `ui-visual-audit`.
 
-## 1. Spacing & Grid Scale (`4px` / `8px` System)
+## 1. Spacing and Grid Scale (`4px` / `8px` System)
 
 | Token Step | Value | Typical Use |
 | :--- | :--- | :--- |
@@ -16,7 +16,7 @@ Production reference thresholds for `ui-visual-audit`.
 **Rule of proximity**: Internal element padding must be `≤` the external gap
 between sibling cards/sections so grouped items read as a unit.
 
-## 2. Sizing, Measure & Hit Targets
+## 2. Sizing, Measure and Hit Targets
 
 - **Touch / Click Targets**: `≥ 44×44px` (WCAG 2.5.5 / Apple HIG / Material) for
   primary mobile/touch actions; `≥ 24×24px` minimum (WCAG 2.5.8 AA) for dense
@@ -29,7 +29,7 @@ between sibling cards/sections so grouped items read as a unit.
   container, set `R_outer = R_inner + padding` (e.g., `8px` inner button +
   `8px` card padding = `16px` outer card radius).
 
-## 3. Typography & Alignment
+## 3. Typography and Alignment
 
 - **Type Scale**: Maintain clear step ratios (`≥ 1.2×` between adjacent levels:
   e.g., `12px` caption, `14px` body/UI, `16px` lead, `20px` card/section

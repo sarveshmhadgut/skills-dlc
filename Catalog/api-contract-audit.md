@@ -2,13 +2,13 @@
 tags:
   - skill
   - domain/python
-description: "Read-only API contract audit for FastAPI/REST OpenAPI schemas, Pydantic bounds, error envelopes (400-500), and versioning/idempotency. Use when auditing REST APIs or FastAPI routes."
+description: "Read-only FastAPI/REST contract audit (OpenAPI, Pydantic bounds, 4xx/5xx, idempotency). Use when auditing REST or FastAPI routes."
 source: skills/api-contract-audit/SKILL.md
 ---
 
 # api-contract-audit
 
-> **Trigger**: Read-only API contract audit for FastAPI/REST OpenAPI schemas, Pydantic bounds, error envelopes (400-500), and versioning/idempotency. Use when auditing REST APIs or FastAPI routes.
+> **Trigger**: Read-only FastAPI/REST contract audit (OpenAPI, Pydantic bounds, 4xx/5xx, idempotency). Use when auditing REST or FastAPI routes.
 
 **Related**: [[Catalog/audit-codebase|audit-codebase]] • [[Catalog/py-audit|py-audit]] • [[Catalog/fastapi-session-auth|fastapi-session-auth]]
 

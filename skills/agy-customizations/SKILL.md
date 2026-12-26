@@ -5,7 +5,7 @@ description: >-
   rules, plugins, hooks, MCP). Use when authoring or explaining customizations.
 ---
 
-# Antigravity Customization System Guide
+# Antigravity customization system guide
 
 The Antigravity Customization System allows you to tailor the agent's behavior,
 teach it new workflows, enforce guidelines, and integrate it with external
@@ -13,7 +13,7 @@ tools. By customizing the agent, you can transition it from a general-purpose
 assistant to an expert pair programmer specialized in your project's codebase
 and processes.
 
-## When to Use
+## When to use
 
 - Creating or structuring new skills, rules, plugins, hooks, or MCP server configs
 - Explaining Antigravity customization loading priority, discovery roots, or deduplication
@@ -21,7 +21,7 @@ and processes.
 
 --------------------------------------------------------------------------------
 
-## Customization Types: Quick Reference
+## Customization types: quick reference
 
 Choose the right customization type based on your goal:
 
@@ -35,13 +35,13 @@ Type            | Config File/Folder           | Scope                     | Bes
 
 --------------------------------------------------------------------------------
 
-## Customization Discovery and Locations
+## Customization discovery and locations
 
 Antigravity automatically discovers your own customizations by traversing
 specific directories. Built-in customizations are not found this way: the agent
 config names the ones it mounts.
 
-### Discovery Locations
+### Discovery locations
 
 1. **Workspace Customizations** (Project-Specific):
     - Path: `.agents/` (or `.agent/`, `_agents/`, `_agent/`) at the root of
@@ -63,7 +63,7 @@ config names the ones it mounts.
 
 --------------------------------------------------------------------------------
 
-## Loading Priority and Precedence
+## Loading priority and precedence
 
 When multiple customizations are discovered, they are loaded and applied in a
 specific order. If there are naming conflicts (e.g., two skills with the same
@@ -83,9 +83,9 @@ The priority order (from highest to lowest) is:
 
 --------------------------------------------------------------------------------
 
-## How Customizations are Applied
+## How customizations are applied
 
-### Progressive Disclosure (Skills and Rules)
+### Progressive disclosure (skills and rules)
 
 To prevent overwhelming the model's context window, Antigravity uses
 **progressive disclosure**:
@@ -104,7 +104,7 @@ conversation turn, even if it matches multiple trigger conditions.
 
 --------------------------------------------------------------------------------
 
-## Advanced Management: JSON Configs
+## Advanced management: JSON configs
 
 For customizations stored in non-standard locations, you can use `skills.json`
 and `plugins.json` to explicitly register them and inherit from shared

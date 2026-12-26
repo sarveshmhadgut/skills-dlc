@@ -6,13 +6,13 @@ description: >-
   images.
 ---
 
-# Docker Image Creation Guide
+# Docker image creation guide
 
 End-to-end runbook for producing reproducible, supply-chain-verified, and runtime-tested container images. For `Dockerfile` and `.dockerignore` authoring rules, follow the `container-hardening` skill first.
 
 ---
 
-## 1. Pre-Build Validation
+## 1. Pre-build validation
 
 Before invoking a build:
 
@@ -22,14 +22,14 @@ Before invoking a build:
 
 ---
 
-## 2. Tagging & OCI Metadata
+## 2. Tagging and OCI metadata
 
 - **Immutable Tags**: Always tag releases with an immutable identifier (`vX.Y.Z` SemVer and/or `sha-<short-git-sha>`). Avoid relying solely on mutable `:latest` in CI/CD or production manifests.
 - **OCI Labels**: Embed standard OpenContainers labels (`org.opencontainers.image.title`, `version`, `revision`, `created`, `source`) at build time. See [OCI & Security Checklist](./references/oci-and-security-checklist.md).
 
 ---
 
-## 3. BuildKit & Multi-Platform Builds
+## 3. BuildKit and multi-platform builds
 
 Always build with BuildKit enabled (`DOCKER_BUILDKIT=1` or `docker buildx build`):
 
@@ -39,7 +39,7 @@ Always build with BuildKit enabled (`DOCKER_BUILDKIT=1` or `docker buildx build`
 
 ---
 
-## 4. Supply Chain & Vulnerability Scanning
+## 4. Supply chain and vulnerability scanning
 
 1. **CVE Scan**: Scan the built image before pushing or deploying:
    - Trivy: `trivy image --severity HIGH,CRITICAL --exit-code 1 <image>:<tag>`
@@ -48,7 +48,7 @@ Always build with BuildKit enabled (`DOCKER_BUILDKIT=1` or `docker buildx build`
 
 ---
 
-## 5. Hardened Runtime Smoke Test
+## 5. Hardened runtime smoke test
 
 Before promoting an image, run a local smoke test with least-privilege container flags:
 
@@ -58,3 +58,11 @@ Before promoting an image, run a local smoke test with least-privilege container
 - Confirm non-root execution (`id -u` is non-zero, e.g. `10001`) and verify the health endpoint (`/healthz`) responds `200 OK`.
 
 Use the helper script [build_and_verify.sh](./scripts/build_and_verify.sh) to automate building, non-root verification, hardened smoke testing, and optional Trivy scanning.
+
+---
+
+## Verification
+
+- `.dockerignore` excludes `.env*`, `.git`, `.venv`, and local caches; `hadolint Dockerfile` passes when installed.
+- `docker run --rm --entrypoint id <image>:<tag> -u` returns a non-zero UID.
+- Hardened smoke test responds `200 OK` on `/healthz`, and Trivy/Scout report no unresolved `HIGH`/`CRITICAL` CVEs.

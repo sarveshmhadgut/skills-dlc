@@ -2,7 +2,7 @@
 tags:
   - skill
   - domain/agentic
-description: "Auditable, hypothesis-driven playbook for large migrations, multi-part changes, or unattended work. Use when complex tasks need scaled rigor and falsifiable verification."
+description: "Hypothesis-driven playbook for migrations, multi-part changes, or unattended work. Use when complex tasks need falsifiable checks."
 source: skills/figure-it-out/SKILL.md
 ---
 

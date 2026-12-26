@@ -1,18 +1,15 @@
-# Production README Template
+# Production README template
 
-A boilerplate structure incorporating the architectural documentation standard, dual Mermaid design systems, and strict Markdownlint compliance.
+A full README skeleton outline that follows the architecture, Mermaid, and Markdownlint guidelines. For reusable Mermaid, Shields.io badge, and `.markdownlint.json` snippets, see [templates.md](./templates.md).
 
 ---
 
 ## Template Markdown
 
 ````markdown
-# [Project Name] – [Concise Architectural Subtitle]
+# [Project Name] - [Concise Architectural Subtitle]
 
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-7CD6FF.svg?style=flat&logo=python&logoColor=white&labelColor=0B0B12)](https://www.python.org/)
-[![Orchestration](https://img.shields.io/badge/orchestration-LangGraph-FAB387.svg?style=flat&logo=langchain&logoColor=white&labelColor=0B0B12)](https://github.com/langchain-ai/langgraph)
-[![Model](https://img.shields.io/badge/model-Gemini%203.8%20Flash-B5A3FF.svg?style=flat&logo=googlegemini&logoColor=white&labelColor=0B0B12)](https://aistudio.google.com/)
-[![Code Style: Ruff](https://img.shields.io/badge/code%20style-Ruff-FFE6B0.svg?style=flat&logo=ruff&logoColor=white&labelColor=0B0B12)](https://github.com/astral-sh/ruff)
+<!-- Add themed Shields.io badges from [templates.md](./templates.md#3-themed-shieldsio-badges) -->
 
 [Project Name] turns [naive standard approach] into a [self-reflective / verified / intelligent system]. Instead of relying on [simplistic loop or brittle method], it uses [core technology / agent framework] to orchestrate a smart workflow combining [Capability 1], [Capability 2], and [Capability 3] to deliver [primary project outcome].
 
@@ -64,8 +61,8 @@ Standard naive pipelines fail in critical production scenarios:
 
 | Component | Technology | Role |
 | :--- | :--- | :--- |
-| **Backend** | Python 3.12+, LangGraph | Core orchestration and state machine transitions |
-| **Intelligence** | Google Gemini (`gemini-3.8-flash`) | Structured reasoning, evaluation, and generation |
+| **Backend** | Python 3.14+, LangGraph | Core orchestration and state machine transitions |
+| **Intelligence** | LLM Provider (`<model-id>`) | Structured reasoning, evaluation, and generation |
 | **Embeddings** | Google Generative AI Embeddings | Dense semantic vector representations |
 | **Vector Store** | Chroma (`langchain-chroma`) | Persistent vector database with disk checkpointing |
 | **Tools** | DuckDuckGo / Custom APIs | External retrieval and auxiliary tool execution |
@@ -77,125 +74,11 @@ Standard naive pipelines fail in critical production scenarios:
 
 ### High-Level System Architecture
 
-```mermaid
-%%{init: {
-  "theme": "base",
-  "themeVariables": {
-    "edgeLabelBackground": "transparent",
-    "lineColor": "#C7C6F5"
-  }
-}}%%
-graph TD
-    subgraph CLI ["Client & CLI Layer"]
-        USER["User Input Query<br/>(main.py)"]
-        CLI_OUT["Terminal Output Stream<br/>(src/utils/display.py)"]
-    end
-
-    subgraph ENGINE ["LangGraph Orchestration Engine (src/core/graph.py)"]
-        CORE_NODE["Core Execution Node<br/>(src/core/nodes.py)"]
-        EVAL_NODE["Evaluation Gate<br/>(Grading Rubric)"]
-        SYNTH_NODE["Synthesis Node<br/>(LLM Generation)"]
-    end
-
-    subgraph RETRIEVAL_CORE ["Data & Vector Core (src/core/rag.py)"]
-        CHROMA_DB[("Chroma Vector Store<br/>(chroma_store/)")]
-    end
-
-    subgraph EXTERNAL_TOOLS ["External Tools & Fallback (src/core/tools.py)"]
-        EXT_TOOL["Web Search Engine<br/>(DuckDuckGo API)"]
-    end
-
-    subgraph TELEMETRY ["Telemetry & Observability"]
-        LANGSMITH_TRACE["LangSmith Tracing<br/>(LANGCHAIN_TRACING_V2=true)"]
-    end
-
-    USER --> CORE_NODE
-    CORE_NODE <--> CHROMA_DB
-    CORE_NODE --> EVAL_NODE
-    EVAL_NODE -->|"Insufficient Data"| EXT_TOOL
-    EXT_TOOL --> SYNTH_NODE
-    EVAL_NODE -->|"Verified Context"| SYNTH_NODE
-    SYNTH_NODE --> CLI_OUT
-    ENGINE -.-> LANGSMITH_TRACE
-
-    style CLI fill:#000,stroke:#7CD6FF,stroke-dasharray: 4 4,color:#7CD6FF
-    style ENGINE fill:#000,stroke:#B5A3FF,color:#B5A3FF
-    style RETRIEVAL_CORE fill:#000,stroke:#80FFEA,color:#80FFEA
-    style EXTERNAL_TOOLS fill:#000,stroke:#FDE6B0,color:#FDE6B0
-    style TELEMETRY fill:#000,stroke:#FFA2B8,color:#FFA2B8
-
-    classDef clientNode fill:#7CD6FF22,stroke:#7CD6FF,color:#F0F0FF;
-    classDef orchNode fill:#B5A3FF22,stroke:#B5A3FF,color:#FFFFFF;
-    classDef storageNode fill:#80FFEA22,stroke:#80FFEA,color:#F0F0FF;
-    classDef toolNode fill:#FDE6B022,stroke:#FDE6B0,color:#FFFFFF;
-    classDef teleNode fill:#FEB2D922,stroke:#FEB2D9,color:#FFFFFF;
-
-    class USER,CLI_OUT clientNode;
-    class CORE_NODE,EVAL_NODE,SYNTH_NODE orchNode;
-    class CHROMA_DB storageNode;
-    class EXT_TOOL toolNode;
-    class LANGSMITH_TRACE teleNode;
-
-    linkStyle default stroke:#aaaaaa,stroke-width:1px;
-```
+<!-- Insert the dark-palette `graph TD` diagram pattern from [templates.md](./templates.md#1-high-level-architecture-diagram-pattern) tailored to this repository's entrypoints, orchestration core, storage, tools, and telemetry. -->
 
 ### LangGraph Workflow and State Machine
 
-```mermaid
-%%{init: {
-  "theme": "base",
-  "themeVariables": {
-    "edgeLabelBackground": "transparent",
-    "lineColor": "#aaaaaa"
-  }
-}}%%
-flowchart TD
-    __start__([<p>__start__</p>]):::first
-
-    subgraph CoreSub ["core_workflow (Primary Execution)"]
-        NODE_A["node_a<br/><i>Primary Processing Step</i>"]
-        EVAL_STEP["evaluation<br/><i>Rubric Verification</i>"]
-
-        NODE_A --> EVAL_STEP
-    end
-
-    ROUTE_INIT{route_initial}
-    __start__ --> ROUTE_INIT
-    ROUTE_INIT -->|"execute"| NODE_A
-
-    ROUTE_VERIFY{route_verification}
-    EVAL_STEP --> ROUTE_VERIFY
-
-    subgraph FallbackSub ["fallback_workflow (Fallback Augmentation)"]
-        FALLBACK_NODE["fallback_node<br/><i>External Retrieval</i>"]
-    end
-
-    subgraph SynthesisSub ["synthesis_workflow (Final Generation)"]
-        SYNTHESIS["synthesis<br/><i>Prompt Template + LLM</i>"]
-    end
-
-    ROUTE_VERIFY -->|"insufficient"| FALLBACK_NODE
-    FALLBACK_NODE --> SYNTHESIS
-    ROUTE_VERIFY -->|"verified"| SYNTHESIS
-
-    SYNTHESIS --> __end__
-    __end__([<p>__end__</p>]):::last
-
-    style CoreSub fill:#000,stroke:#B5A3FF,color:#C7C6F5
-    style FallbackSub fill:#000,stroke:#B5A3FF,color:#C7C6F5
-    style SynthesisSub fill:#000,stroke:#B5A3FF,color:#C7C6F5
-
-    classDef default fill:#B5A3FF,color:#1e1e2e;
-    classDef first fill:#AF87FF,color:#1e1e2e;
-    classDef last fill:#AF87FF,color:#1e1e2e;
-    classDef decisionNode fill:#FCCEA1,color:#1e1e2e;
-    classDef actionNode fill:#B5A3FF,color:#1e1e2e;
-
-    class ROUTE_INIT,ROUTE_VERIFY decisionNode;
-    class NODE_A,EVAL_STEP,FALLBACK_NODE,SYNTHESIS actionNode;
-
-    linkStyle default stroke:#aaaaaa,stroke-width:1px;
-```
+<!-- Insert the dark-palette `flowchart TD` state machine diagram pattern from [templates.md](./templates.md#2-langgraph-state-machine-workflow-diagram-pattern) tailored to this workflow's nodes and conditional routes. -->
 
 ### State Schema and Delta Propagation
 
@@ -247,7 +130,7 @@ paths:
   persist_directory: "chroma_store"
 
 llm:
-  model: "gemini-3.8-flash"
+  model: "<model-id>"
   temperature: 0.2
 
 retriever:
@@ -278,9 +161,7 @@ retriever:
 ### 1. Prerequisites and Setup
 
 ```bash
-uv venv
-source .venv/bin/activate
-uv pip install -e .
+uv sync --frozen
 ```
 
 ### 2. Configure Environment
@@ -292,7 +173,7 @@ cp .env.example .env
 Ensure the required keys are provided in `.env`:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key_here
+GOOGLE_API_KEY=your_google_api_key_here
 LANGCHAIN_API_KEY=your_langsmith_api_key_here
 LANGCHAIN_TRACING_V2=true
 ```

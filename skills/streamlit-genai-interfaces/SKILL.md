@@ -1,16 +1,15 @@
 ---
 name: streamlit-genai-interfaces
 description: >-
-  Reactive Streamlit chat UI standards for GenAI and LangGraph apps (session state,
-  token streaming, flicker-free CSS, HITL dialogs, thread navigation).
-  Use when building or refactoring Streamlit UIs.
+  Streamlit chat UI rules for GenAI/LangGraph (state, streaming, CSS, HITL
+  dialogs, threads). Use when building Streamlit chat UIs.
 ---
 
-# Streamlit GenAI & Agentic Interface Engineering
+# Streamlit GenAI and agentic interface engineering
 
-Operational guide for building production-grade, reactive, and visually refined Streamlit chat interfaces for GenAI and LangGraph workflows.
+Guide to building reactive Streamlit chat interfaces for GenAI and LangGraph workflows.
 
-## When to Use
+## When to use
 
 - Building or refactoring Streamlit chat UIs for GenAI or LangGraph backends
 - Managing `st.session_state`, token streaming, custom CSS injection, or multi-thread navigation
@@ -18,9 +17,9 @@ Operational guide for building production-grade, reactive, and visually refined 
 
 ---
 
-## 1. Reactive Session State Lifecycle
+## 1. Reactive session state lifecycle
 
-### A. Idempotent State Initialization
+### A. Idempotent state initialization
 
 Never initialize session state variables directly in the top-level script flow without checking existence. Wrap all state initialization inside a dedicated helper function:
 
@@ -40,16 +39,16 @@ def init_session_state() -> None:
             st.session_state[key] = default_value
 ```
 
-### B. Preventing Rerun Flash & State Desynchronization
+### B. Preventing rerun flash and state desynchronization
 
 - Use `st.rerun()` sparingly and only when transitioning graph state (e.g., after approving a tool or switching threads).
 - Never modify widget-bound keys (keys declared in `st.chat_input` or `st.text_input`) programmatically after creation.
 
 ---
 
-## 2. Live Token Streaming & Message Accumulation
+## 2. Live token streaming and message accumulation
 
-### A. Streamlit Native Token Streaming (`st.write_stream`)
+### A. Streamlit native token streaming (`st.write_stream`)
 
 Stream LLM response tokens cleanly into the active chat message container:
 
@@ -69,7 +68,7 @@ with st.chat_message("assistant"):
 st.session_state.messages.append(AIMessage(content=full_response))
 ```
 
-### B. Handling Multi-Modal & Tool Chunk Events
+### B. Handling multi-modal and tool chunk events
 
 When streaming LangGraph workflows with tool proposals, inspect chunks for `AIMessageChunk.tool_calls`:
 
@@ -78,9 +77,9 @@ When streaming LangGraph workflows with tool proposals, inspect chunks for `AIMe
 
 ---
 
-## 3. Custom CSS Injection Without Layout Flicker
+## 3. Custom CSS injection without layout flicker
 
-### A. Centralized Stylesheet (`src/ui/assets/styles.css`)
+### A. Centralized stylesheet (`src/ui/assets/styles.css`)
 
 Store styles in an external `.css` file rather than hardcoding style strings in Python:
 
@@ -102,7 +101,7 @@ Store styles in an external `.css` file rather than hardcoding style strings in 
 }
 ```
 
-### B. Safe Injection Pattern
+### B. Safe injection pattern
 
 Load and inject CSS once per page run using `unsafe_allow_html=True`:
 
@@ -116,9 +115,9 @@ def load_custom_css(css_path: Path) -> None:
 
 ---
 
-## 4. Multi-Session Sidebar Navigation
+## 4. Multi-session sidebar navigation
 
-### A. Thread Management
+### A. Thread management
 
 Provide persistent conversation switching in the sidebar:
 
@@ -126,7 +125,7 @@ Provide persistent conversation switching in the sidebar:
 2. **Conversation List**: Queries SQLite metadata table (`data/db/app_mapping.db`) for all saved threads.
 3. **Session Switching**: Clicking a session updates `st.session_state.thread_id` and restores state checkpoints from `PostgresSaver`.
 
-### B. Automated Dynamic Title Generation
+### B. Automated dynamic title generation
 
 After the user's first message in a new thread, trigger a lightweight title generation chain in the background:
 
@@ -135,7 +134,7 @@ After the user's first message in a new thread, trigger a lightweight title gene
 
 ---
 
-## 5. Human-in-the-Loop (HITL) Approval Gate UI
+## 5. Human-in-the-loop (HITL) approval gate UI
 
 When LangGraph pauses on `interrupt()`, render an interactive decision modal:
 
@@ -166,14 +165,14 @@ def render_tool_approval_dialog(pending_interrupt: dict[str, Any]) -> None:
 
 ---
 
-## 6. Document Ingestion & Thread-Isolated RAG
+## 6. Document ingestion and thread-isolated RAG
 
-### A. In-Memory Upload Handling
+### A. In-memory upload handling
 
 - Use `st.file_uploader(..., type=["pdf", "txt", "md"])` in the sidebar or active chat window.
 - Store uploaded files under `data/uploads/<thread_id>/` to guarantee thread isolation.
 
-### B. Visual Indexing Feedback
+### B. Visual indexing feedback
 
 - Wrap parsing and chunking operations in `with st.spinner("Extracting & Indexing document chunks..."):`.
 - Display a clean confirmation badge (`st.success(f"Indexed {len(chunks)} chunks into ChromaDB")`).
